@@ -30,6 +30,9 @@ export default defineConfig(({ mode }) => {
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        navigateFallback: 'behavior.html',
+      },
       manifest: {
         name: 'JULIUS',
         short_name: 'JULIUS',
