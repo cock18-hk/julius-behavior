@@ -203,6 +203,20 @@ button:disabled { opacity: 0.45; cursor: default; }
 .calm-hold .photo {
   max-height: min(70vh, 640px);
 }
+.wait-calm { gap: 14px; }
+.wait-track {
+  width: min(100%, 280px);
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 70%, transparent);
+  overflow: hidden;
+}
+.wait-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--calm);
+  transition: width 200ms linear;
+}
 .calm-pick {
   display: grid;
   gap: 8px;

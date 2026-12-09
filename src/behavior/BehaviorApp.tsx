@@ -501,14 +501,13 @@ export default function BehaviorApp() {
       )}
 
       {phase === 'wait' && (
-        <>
-          <CalmHold danger={planKind === 'danger'} images={calmImages} />
-          {!analyzing && draft && <p className="hint">{COPY.wait.ready}</p>}
-          <div className="actions">
-            {!analyzing && draft && <button className="primary wide" type="button" onClick={() => setPhase('ask')}>{COPY.wait.startAsk}</button>}
-            <button className="quiet wide" type="button" onClick={backToNow}>{COPY.wait.back}</button>
-          </div>
-        </>
+        <WaitCalm
+          danger={planKind === 'danger'}
+          images={calmImages}
+          ready={Boolean(!analyzing && draft)}
+          onAsk={() => setPhase('ask')}
+          onBack={backToNow}
+        />
       )}
 
       {phase === 'retry' && retry && (
@@ -611,6 +610,68 @@ function Beside(props: { images: Blob[]; danger?: boolean; tall?: boolean }) {
 
 function CalmHold(props: { danger: boolean; images: Blob[] }) {
   return <Beside images={props.images} danger={props.danger} tall />
+}
+
+function WaitCalm(props: {
+  danger: boolean
+  images: Blob[]
+  ready: boolean
+  onAsk: () => void
+  onBack: () => void
+}) {
+  const total = COPY.wait.seconds
+  const [left, setLeft] = useState(total)
+  const [line, setLine] = useState(0)
+  const [tapNote, setTapNote] = useState('')
+  const [photo, setPhoto] = useState(0)
+
+  useEffect(() => {
+    const start = Date.now()
+    const id = window.setInterval(() => {
+      const gone = Math.floor((Date.now() - start) / 1000)
+      setLeft(Math.max(0, total - gone))
+      setLine(Math.min(COPY.wait.lines.length - 1, Math.floor(gone / 10)))
+    }, 200)
+    return () => window.clearInterval(id)
+  }, [total])
+
+  const done = left <= 0
+  const canAsk = props.ready && done
+  const progress = ((total - left) / total) * 100
+  const comfort = comfortLines(props.images.length > 0)
+  const image = props.images.length > 0 ? props.images[Math.min(photo, props.images.length - 1)] : null
+
+  function onTap() {
+    setTapNote(COPY.wait.tapped)
+    if (props.images.length > 1) setPhoto((value) => (value + 1) % props.images.length)
+    window.setTimeout(() => setTapNote(''), 800)
+  }
+
+  return (
+    <>
+      <section className={['card', 'beside', 'calm-hold', 'wait-calm', props.danger ? 'danger-plan' : ''].filter(Boolean).join(' ')}>
+        <p className="soothe">{comfort[0]}</p>
+        <p className="soothe">{done ? comfort[1] : COPY.wait.lines[line]}</p>
+        {image && <Photo blob={image} alt="令你冷靜的相片" />}
+        <div className="wait-track" aria-hidden="true">
+          <div className="wait-fill" style={{ width: `${progress}%` }} />
+        </div>
+        {!done && <p className="hint">{COPY.wait.hold}</p>}
+        {!done && (
+          <button className="quiet" type="button" onClick={onTap}>
+            {tapNote || COPY.wait.tap}
+          </button>
+        )}
+        {props.danger && <p>{SAFETY}</p>}
+        {done && props.ready && <p className="hint">{COPY.wait.ready}</p>}
+        {done && !props.ready && <p className="hint">{COPY.wait.hold}</p>}
+      </section>
+      <div className="actions">
+        {canAsk && <button className="primary wide" type="button" onClick={props.onAsk}>{COPY.wait.startAsk}</button>}
+        <button className="quiet wide" type="button" onClick={props.onBack}>{COPY.wait.back}</button>
+      </div>
+    </>
+  )
 }
 
 function CalmPhotos(props: { images: Blob[] }) {

@@ -37,9 +37,14 @@ export const COPY = {
   },
 
   wait: {
-    ready: '你已經錄咗。準備好就答幾句，唔急。',
+    hold: '你已經錄咗。呢三十秒，慢慢嚟。',
+    lines: ['肩膊放鬆啲。', '慢慢望住呢張。', '你喺度。'] as const,
+    tap: '撳一下',
+    tapped: '好。',
+    ready: '可以開始答幾句喇。唔急。',
     startAsk: '開始答',
     back: '返去',
+    seconds: 30,
   },
 
   record: {
