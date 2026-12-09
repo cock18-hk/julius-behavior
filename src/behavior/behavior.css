@@ -196,14 +196,43 @@ button.chip.on { background: var(--calm); color: #fff; border-color: var(--calm)
   margin: 0 auto;
   text-align: left;
 }
-.install-coach-card ol {
+.install-coach-card ol,
+.install-coach-steps {
   margin: 0;
   padding-left: 1.3em;
   display: grid;
-  gap: 10px;
+  gap: 12px;
   font-size: 1.08rem;
   line-height: 1.45;
   font-weight: 700;
+}
+.install-coach-steps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.install-glyph {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  color: #1d1d1f;
+  vertical-align: middle;
+}
+.install-glyph.add-home {
+  width: 26px;
+  height: 26px;
+}
+.install-sheet-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #f2f2f7;
+  border-radius: 12px;
+  padding: 8px 12px 8px 10px;
+  font-weight: 800;
+  color: #1d1d1f;
+  border: 1px solid #d8d8dd;
 }
 .install-coach-card .actions {
   display: grid;

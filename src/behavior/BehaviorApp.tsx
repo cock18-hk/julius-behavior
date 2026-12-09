@@ -654,9 +654,20 @@ function InstallHome(props: { prominent?: boolean }) {
           </div>
           <div className="install-coach-card">
             <p className="kicker">{COPY.install.coachTitle}</p>
-            <ol>
-              <li>{ipad ? COPY.install.iosPadShare : ios ? COPY.install.iosPhoneShare : COPY.install.androidHint}</li>
-              {ios && <li>{COPY.install.iosNext}</li>}
+            <ol className="install-coach-steps">
+              <li>
+                <span>{ipad ? COPY.install.iosPadShare : ios ? COPY.install.iosPhoneShare : COPY.install.androidHint}</span>
+                {ios && <IosShareGlyph />}
+              </li>
+              {ios && (
+                <li>
+                  <span>{COPY.install.iosNextBefore}</span>
+                  <span className="install-sheet-item" aria-label={COPY.install.iosNextLabel}>
+                    <IosAddHomeGlyph />
+                    <span>{COPY.install.iosNextLabel}</span>
+                  </span>
+                </li>
+              )}
               {ios && <li>{COPY.install.iosJoin}</li>}
             </ol>
             <div className="actions">
@@ -667,6 +678,30 @@ function InstallHome(props: { prominent?: boolean }) {
         </div>
       )}
     </>
+  )
+}
+
+function IosShareGlyph() {
+  return (
+    <svg className="install-glyph" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 3v11M8.5 6.5 12 3l3.5 3.5M7 11h-.5A2.5 2.5 0 0 0 4 13.5v5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-5A2.5 2.5 0 0 0 17.5 11H17"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function IosAddHomeGlyph() {
+  return (
+    <svg className="install-glyph add-home" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="4" y="4" width="16" height="16" rx="3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3.2 2.4" />
+      <path d="M12 8v8M8 12h8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
   )
 }
 
