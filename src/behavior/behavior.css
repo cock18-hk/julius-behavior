@@ -81,60 +81,40 @@ button.chip.on { background: var(--calm); color: #fff; border-color: var(--calm)
   display: grid;
   gap: 8px;
   width: 100%;
+  justify-items: center;
 }
-.install-btn {
-  min-height: 56px;
-  font-size: 1.08rem;
+button.install-open {
+  min-height: 44px;
+  font-size: 0.98rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.install-prominent .install-btn {
-  min-height: 64px;
-  font-size: 1.15rem;
-}
-.install-prominent {
-  order: 0;
-  margin: 4px 0 8px;
-}
-.install-coach {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  background: rgba(18, 36, 28, 0.78);
-  display: grid;
-  align-content: end;
-  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
-}
-.install-coach.sheet {
-  align-content: center;
-}
-.install-coach-card {
-  background: #fff;
-  border-radius: 22px;
-  padding: 20px 18px;
-  display: grid;
-  gap: 14px;
-  max-width: 420px;
+.install-panel {
   width: 100%;
-  margin: 0 auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
   text-align: left;
 }
 .install-why {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.98rem;
   line-height: 1.5;
   font-weight: 600;
   color: var(--soft);
 }
-.install-coach-card ol,
 .install-coach-steps {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
   gap: 12px;
-  font-size: 1.08rem;
+  font-size: 1.02rem;
   line-height: 1.45;
   font-weight: 700;
-  counter-reset: none;
 }
 .install-coach-steps li {
   display: grid;
@@ -167,7 +147,6 @@ button.chip.on { background: var(--calm); color: #fff; border-color: var(--calm)
   height: 28px;
   flex: 0 0 auto;
   color: #1d1d1f;
-  vertical-align: middle;
 }
 .install-glyph.add-home,
 .install-glyph.more {
@@ -185,9 +164,10 @@ button.chip.on { background: var(--calm); color: #fff; border-color: var(--calm)
   color: #1d1d1f;
   border: 1px solid #d8d8dd;
 }
-.install-coach-card .actions {
+.install-panel-actions {
   display: grid;
-  gap: 8px;
+  gap: 4px;
+  justify-items: stretch;
 }
 .foot-note {
   text-align: center;

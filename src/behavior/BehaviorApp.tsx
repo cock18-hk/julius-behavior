@@ -459,9 +459,8 @@ export default function BehaviorApp() {
           <h1>{COPY.welcome.title}</h1>
           <p className="lead">{COPY.welcome.lead}</p>
           <p className="hint">{COPY.welcome.privacy}</p>
-          <p className="hint">{COPY.welcome.install}</p>
-          <InstallHome prominent />
-          <button className="quiet wide" type="button" onClick={() => openProfile(null, 'now')}>{COPY.welcome.start}</button>
+          <button className="primary wide" type="button" onClick={() => openProfile(null, 'now')}>{COPY.welcome.start}</button>
+          <InstallHome />
         </section>
       )}
 
@@ -599,111 +598,98 @@ export default function BehaviorApp() {
   )
 }
 
-function InstallHome(props: { prominent?: boolean }) {
+function InstallHome() {
   const [ready, setReady] = useState(canPromptInstall())
-  const [coach, setCoach] = useState(false)
-  const [hidden, setHidden] = useState(() => installDismissed())
+  const [open, setOpen] = useState(false)
+  const [hidden, setHidden] = useState(() => installDismissed() || isStandalone())
   const [note, setNote] = useState('')
-  const standalone = isStandalone()
   const ios = isIos()
   const ipad = isIpad()
 
   useEffect(() => listenInstallReady(() => setReady(canPromptInstall())), [])
 
-  if (standalone) {
-    return <p className="hint">{COPY.install.done}</p>
-  }
-
   if (hidden) return null
 
-  function closeCoach(remember: boolean) {
-    setCoach(false)
-    if (remember) {
-      dismissInstall()
-      setHidden(true)
-    }
+  function finish() {
+    dismissInstall()
+    setHidden(true)
+    setOpen(false)
   }
 
-  async function onInstall() {
+  async function onAndroidInstall() {
     setNote('')
-    if (ready) {
-      const ok = await promptInstall()
-      setReady(canPromptInstall())
-      if (ok) {
-        setNote(COPY.install.done)
-        dismissInstall()
-        setHidden(true)
-      }
+    if (!ready) {
+      setNote(COPY.install.fallback)
       return
     }
-    setCoach(true)
-    if (!ios) setNote(COPY.install.fallback)
+    const ok = await promptInstall()
+    setReady(canPromptInstall())
+    if (ok) {
+      setNote(COPY.install.done)
+      finish()
+    }
   }
 
   return (
-    <>
-      <div className={['install-home', props.prominent ? 'install-prominent' : ''].filter(Boolean).join(' ')}>
-        <button className="primary wide install-btn" type="button" onClick={() => void onInstall()}>
-          {COPY.install.button}
+    <div className="install-home">
+      {!open ? (
+        <button className="text-btn install-open" type="button" onClick={() => (ios ? setOpen(true) : void onAndroidInstall())}>
+          {COPY.install.open}
         </button>
-        <p className="hint">{COPY.install.why}</p>
-        {props.prominent && (
-          <p className="hint">{ready ? COPY.install.androidHint : ios ? COPY.install.iosNote : COPY.install.androidHint}</p>
-        )}
-        {note && <p className="hint">{note}</p>}
-      </div>
-      {coach && (
-        <div className="install-coach sheet" role="dialog" aria-modal="true" aria-label={COPY.install.coachTitle}>
-          <div className="install-coach-card">
-            <p className="kicker">{COPY.install.coachTitle}</p>
-            <p className="install-why">{COPY.install.why}</p>
+      ) : (
+        <div className="install-panel">
+          <p className="kicker">{COPY.install.title}</p>
+          <p className="install-why">{COPY.install.why}</p>
+          {ios ? (
             <ol className="install-coach-steps">
               <li>
                 <span className="install-step-num" aria-hidden="true">1</span>
                 <span className="install-step-body">
-                  <span>{ipad ? COPY.install.iosPadShare : ios ? COPY.install.iosPhoneShare : COPY.install.androidHint}</span>
-                  {ios && <IosShareGlyph />}
+                  <span>{ipad ? COPY.install.iosPadShare : COPY.install.iosPhoneShare}</span>
+                  <IosShareGlyph />
                 </span>
               </li>
-              {ios && (
-                <li>
-                  <span className="install-step-num" aria-hidden="true">2</span>
-                  <span className="install-step-body">
-                    <span>{COPY.install.iosMoreBefore}</span>
-                    <span className="install-sheet-item" aria-label={COPY.install.iosMoreLabel}>
-                      <IosMoreGlyph />
-                      <span>{COPY.install.iosMoreLabel}</span>
-                    </span>
+              <li>
+                <span className="install-step-num" aria-hidden="true">2</span>
+                <span className="install-step-body">
+                  <span>{COPY.install.iosMoreBefore}</span>
+                  <span className="install-sheet-item" aria-label={COPY.install.iosMoreLabel}>
+                    <IosMoreGlyph />
+                    <span>{COPY.install.iosMoreLabel}</span>
                   </span>
-                </li>
-              )}
-              {ios && (
-                <li>
-                  <span className="install-step-num" aria-hidden="true">3</span>
-                  <span className="install-step-body">
-                    <span>{COPY.install.iosNextBefore}</span>
-                    <span className="install-sheet-item" aria-label={COPY.install.iosNextLabel}>
-                      <IosAddHomeGlyph />
-                      <span>{COPY.install.iosNextLabel}</span>
-                    </span>
+                </span>
+              </li>
+              <li>
+                <span className="install-step-num" aria-hidden="true">3</span>
+                <span className="install-step-body">
+                  <span>{COPY.install.iosNextBefore}</span>
+                  <span className="install-sheet-item" aria-label={COPY.install.iosNextLabel}>
+                    <IosAddHomeGlyph />
+                    <span>{COPY.install.iosNextLabel}</span>
                   </span>
-                </li>
-              )}
-              {ios && (
-                <li>
-                  <span className="install-step-num" aria-hidden="true">4</span>
-                  <span className="install-step-body">{COPY.install.iosJoin}</span>
-                </li>
-              )}
+                </span>
+              </li>
+              <li>
+                <span className="install-step-num" aria-hidden="true">4</span>
+                <span className="install-step-body">{COPY.install.iosJoin}</span>
+              </li>
             </ol>
-            <div className="actions">
-              <button className="primary wide" type="button" onClick={() => closeCoach(true)}>{COPY.install.coachDone}</button>
-              <button className="quiet wide" type="button" onClick={() => closeCoach(true)}>{COPY.install.coachClose}</button>
-            </div>
+          ) : (
+            <button className="primary wide" type="button" onClick={() => void onAndroidInstall()}>
+              {COPY.install.androidDo}
+            </button>
+          )}
+          {note && <p className="hint">{note}</p>}
+          <div className="install-panel-actions">
+            {ios && (
+              <button className="quiet wide" type="button" onClick={finish}>{COPY.install.finished}</button>
+            )}
+            <button className="text-btn" type="button" onClick={finish}>{COPY.install.skip}</button>
+            <button className="text-btn" type="button" onClick={() => setOpen(false)}>{COPY.install.hide}</button>
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }
 
