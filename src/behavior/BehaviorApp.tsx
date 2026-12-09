@@ -26,6 +26,7 @@ import { partialInterval, ratePerHour } from './measure.ts'
 import { hearCantonese } from './voice.ts'
 import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, outcomeDetail, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, specifyOutcome, specifyTrigger, withPriorCheck, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
 import { COPY } from './copy.ts'
+import { canPromptInstall, isIos, isStandalone, listenInstallReady, promptInstall, watchInstallPrompt } from './install.ts'
 import { posterFrame, readVideo } from './frames.ts'
 import {
   addChild,
@@ -101,6 +102,8 @@ export default function BehaviorApp() {
       setPhase(rows.length === 0 ? 'welcome' : 'now')
     })
   }, [])
+
+  useEffect(() => watchInstallPrompt(), [])
 
   useEffect(() => {
     if (!childId) {
@@ -457,6 +460,7 @@ export default function BehaviorApp() {
           <p className="lead">{COPY.welcome.lead}</p>
           <p className="hint">{COPY.welcome.privacy}</p>
           <p className="hint">{COPY.welcome.install}</p>
+          <InstallHome />
           <button className="primary wide" type="button" onClick={() => openProfile(null, 'now')}>{COPY.welcome.start}</button>
         </section>
       )}
@@ -475,6 +479,7 @@ export default function BehaviorApp() {
           <div className="dock">
             <button className="primary wide" type="button" onClick={beginRecord}>{COPY.home.record}</button>
             <button className="quiet wide" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>{COPY.home.history}</button>
+            <InstallHome quiet />
           </div>
           <p className="hint foot-note">{COPY.home.footer}</p>
         </>
@@ -591,6 +596,56 @@ export default function BehaviorApp() {
           onBack={backToNow}
         />
       )}
+    </div>
+  )
+}
+
+function InstallHome(props: { quiet?: boolean }) {
+  const [ready, setReady] = useState(canPromptInstall())
+  const [iosOpen, setIosOpen] = useState(false)
+  const [note, setNote] = useState('')
+  const standalone = isStandalone()
+
+  useEffect(() => listenInstallReady(() => setReady(canPromptInstall())), [])
+
+  if (standalone) {
+    return props.quiet ? null : <p className="hint">{COPY.install.done}</p>
+  }
+
+  async function onInstall() {
+    setNote('')
+    if (ready) {
+      const ok = await promptInstall()
+      setReady(canPromptInstall())
+      if (ok) setNote(COPY.install.done)
+      return
+    }
+    if (isIos()) {
+      setIosOpen((open) => !open)
+      return
+    }
+    setIosOpen(false)
+    setNote(COPY.install.fallback)
+  }
+
+  return (
+    <div className={props.quiet ? 'install-home quiet-install' : 'install-home'}>
+      <button className={props.quiet ? 'quiet wide' : 'primary wide'} type="button" onClick={() => void onInstall()}>
+        {COPY.install.button}
+      </button>
+      {ready && !props.quiet && <p className="hint">{COPY.install.androidHint}</p>}
+      {iosOpen && (
+        <div className="install-steps">
+          <p className="kicker">{COPY.install.iosTitle}</p>
+          <p className="hint">{COPY.install.iosNote}</p>
+          <ol>
+            {COPY.install.iosSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {note && <p className="hint">{note}</p>}
     </div>
   )
 }
