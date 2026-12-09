@@ -460,8 +460,8 @@ export default function BehaviorApp() {
           <p className="lead">{COPY.welcome.lead}</p>
           <p className="hint">{COPY.welcome.privacy}</p>
           <p className="hint">{COPY.welcome.install}</p>
-          <InstallHome />
-          <button className="primary wide" type="button" onClick={() => openProfile(null, 'now')}>{COPY.welcome.start}</button>
+          <InstallHome prominent />
+          <button className="quiet wide" type="button" onClick={() => openProfile(null, 'now')}>{COPY.welcome.start}</button>
         </section>
       )}
 
@@ -600,9 +600,9 @@ export default function BehaviorApp() {
   )
 }
 
-function InstallHome(props: { quiet?: boolean }) {
+function InstallHome(props: { quiet?: boolean; prominent?: boolean }) {
   const [ready, setReady] = useState(canPromptInstall())
-  const [iosOpen, setIosOpen] = useState(false)
+  const [iosOpen, setIosOpen] = useState(() => isIos() && !isStandalone())
   const [note, setNote] = useState('')
   const standalone = isStandalone()
 
@@ -621,7 +621,7 @@ function InstallHome(props: { quiet?: boolean }) {
       return
     }
     if (isIos()) {
-      setIosOpen((open) => !open)
+      setIosOpen(true)
       return
     }
     setIosOpen(false)
@@ -629,15 +629,14 @@ function InstallHome(props: { quiet?: boolean }) {
   }
 
   return (
-    <div className={props.quiet ? 'install-home quiet-install' : 'install-home'}>
-      <button className={props.quiet ? 'quiet wide' : 'primary wide'} type="button" onClick={() => void onInstall()}>
+    <div className={['install-home', props.quiet ? 'quiet-install' : '', props.prominent ? 'install-prominent' : ''].filter(Boolean).join(' ')}>
+      <button className={props.quiet ? 'quiet wide' : 'primary wide install-btn'} type="button" onClick={() => void onInstall()}>
         {COPY.install.button}
       </button>
-      {ready && !props.quiet && <p className="hint">{COPY.install.androidHint}</p>}
-      {iosOpen && (
+      {!props.quiet && <p className="hint">{ready ? COPY.install.androidHint : isIos() ? COPY.install.iosNote : COPY.install.androidHint}</p>}
+      {(iosOpen || (props.prominent && isIos())) && (
         <div className="install-steps">
           <p className="kicker">{COPY.install.iosTitle}</p>
-          <p className="hint">{COPY.install.iosNote}</p>
           <ol>
             {COPY.install.iosSteps.map((step) => (
               <li key={step}>{step}</li>

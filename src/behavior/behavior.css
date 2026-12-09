@@ -82,6 +82,14 @@ button.chip.on { background: var(--calm); color: #fff; border-color: var(--calm)
   gap: 8px;
   width: 100%;
 }
+.install-prominent .install-btn {
+  min-height: 64px;
+  font-size: 1.15rem;
+}
+.install-prominent {
+  order: 0;
+  margin: 4px 0 8px;
+}
 .install-steps {
   text-align: left;
   background: #fff;
