@@ -466,6 +466,10 @@ export default function BehaviorApp() {
 
       {phase === 'now' && (
         <>
+          <section className="home-hello">
+            <p className="kicker">{COPY.home.hello}</p>
+            <h1 className="home-ask">{COPY.home.ask}</h1>
+          </section>
           <Beside images={calmImages} />
           {episodes.length === 0 ? (
             <section className="card first-nudge">
@@ -475,10 +479,17 @@ export default function BehaviorApp() {
           ) : (
             <PlanCard home kind="unseen" speaks={speaks} images={calmImages} help={helpFor(episodes.map(helpRow), speaks)} episodes={episodes.length} />
           )}
-          <div className="dock">
-            <button className="primary wide" type="button" onClick={beginRecord}>{COPY.home.record}</button>
-            <button className="quiet wide" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>{COPY.home.history}</button>
-          </div>
+          <section className="home-help">
+            <p className="kicker">{COPY.home.helpTitle}</p>
+            <button className="help-card primary-card" type="button" onClick={beginRecord}>
+              <span className="help-card-title">{COPY.home.record}</span>
+              <span className="help-card-hint">{COPY.home.recordHint}</span>
+            </button>
+            <button className="help-card" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>
+              <span className="help-card-title">{COPY.home.history}</span>
+              <span className="help-card-hint">{COPY.home.historyHint}</span>
+            </button>
+          </section>
           <p className="hint foot-note">{COPY.home.footer}</p>
         </>
       )}
@@ -1002,6 +1013,7 @@ function Profile(props: {
 
   return (
     <section className="card">
+      <button className="text-btn back-link" type="button" onClick={props.onCancel}>← 返去</button>
       <h2>{props.child ? '孩子資料' : '先寫個名'}</h2>
       <label className="field">
         <span>孩子叫什麼？花名都得。</span>
@@ -1209,13 +1221,22 @@ function Ask(props: {
       setHearing(false)
     }
   }
+  const total = props.draft.questions.length
+  const done = props.draft.index
+  const left = total - done
+  const pair = !question.many && question.options.length === 2
   return (
-    <section className="card">
+    <section className="card ask-card">
+      <button className="text-btn back-link" type="button" onClick={props.onCancel}>← 返去</button>
       {props.draft.index === 0 && <p className="hint">{COPY.ask.lead}</p>}
-      <p className="hint">{COPY.ask.progress(props.draft.index + 1, props.draft.questions.length)}</p>
-      {props.draft.questions.length - props.draft.index > 1 && (
-        <p className="hint">{COPY.ask.remaining(props.draft.questions.length - props.draft.index)}</p>
-      )}
+      <p className="soft-notice">{COPY.ask.notice}</p>
+      <div className="ask-progress">
+        <p className="hint">{COPY.ask.progress(done, total)}</p>
+        <div className="ask-bar" aria-hidden="true">
+          <div className="ask-fill" style={{ width: `${(done / total) * 100}%` }} />
+        </div>
+        {left > 0 && <p className="hint">{COPY.ask.remaining(left)}</p>}
+      </div>
       <h2 className="question">{question.ask}</h2>
       {question.many && <p className="hint">可以揀多過一個。</p>}
       {question.slot === 'R' && <p className="hint">{COPY.ask.hintR}</p>}
@@ -1224,7 +1245,7 @@ function Ask(props: {
       {question.slot === 'B' && props.speaks === false && <p className="hint">{COPY.ask.hintBSilent}</p>}
       {question.slot === 'C' && <p className="hint">{COPY.ask.hintC}</p>}
       {question.slot === 'O' && <p className="hint">{COPY.ask.hintO}</p>}
-      <div className="choices">
+      <div className={pair ? 'choices pair' : 'choices'}>
         {question.options.map((option) => (
           <button key={option} className={props.draft.picked.includes(option) ? 'pick on' : 'quiet pick'} type="button" onClick={() => props.onChoose(option)}>
             {option}
@@ -1236,14 +1257,14 @@ function Ask(props: {
       {voiceNote && <p className="hint">{voiceNote}</p>}
       {props.draft.other && <input type="text" value={props.text} onChange={(event) => props.onText(event.target.value)} placeholder="寫一句" />}
       {(question.many || props.draft.other) && (
-        <button className="primary" type="button" onClick={props.onNext} disabled={!ready}>
+        <button className="primary wide" type="button" onClick={props.onNext} disabled={!ready}>
           {last ? COPY.ask.review : COPY.ask.next}
         </button>
       )}
-      {props.draft.index > 0 && <button className="quiet" type="button" onClick={props.onPrev}>{COPY.ask.prev}</button>}
-      <button className="quiet" type="button" onClick={() => setShowClip((open) => !open)}>{showClip ? COPY.ask.hideClip : COPY.ask.showClip}</button>
+      {props.draft.index > 0 && <button className="quiet wide" type="button" onClick={props.onPrev}>{COPY.ask.prev}</button>}
+      <button className="quiet wide" type="button" onClick={() => setShowClip((open) => !open)}>{showClip ? COPY.ask.hideClip : COPY.ask.showClip}</button>
       {showClip && <Clip blob={props.draft.video} />}
-      <button className="quiet" type="button" onClick={props.onCancel}>{COPY.ask.cancel}</button>
+      <button className="quiet wide" type="button" onClick={props.onCancel}>{COPY.ask.cancel}</button>
     </section>
   )
 }

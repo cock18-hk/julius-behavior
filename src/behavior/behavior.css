@@ -53,11 +53,96 @@ button.chip.on { background: var(--calm); color: #fff; border-color: var(--calm)
   padding: 18px 0 calc(10px + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, var(--bg) 28%);
 }
+.home-hello {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+.home-ask {
+  margin: 0;
+  font-size: 1.65rem;
+  line-height: 1.35;
+  font-weight: 800;
+}
+.home-help {
+  display: grid;
+  gap: 10px;
+}
+.help-card {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 6px;
+  padding: 18px 18px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  min-height: 72px;
+  color: inherit;
+}
+.help-card.primary-card {
+  background: var(--calm);
+  border-color: var(--calm);
+  color: #fff;
+}
+.help-card-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.help-card-hint {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  font-weight: 600;
+  opacity: 0.88;
+}
+.help-card.primary-card .help-card-hint {
+  opacity: 0.92;
+}
 .first-nudge {
   text-align: center;
   background: var(--calm-bg);
   border-color: transparent;
   gap: 8px;
+}
+.soft-notice {
+  margin: 0;
+  padding: 10px 12px 10px 14px;
+  border-left: 3px solid color-mix(in srgb, var(--calm) 70%, transparent);
+  background: var(--calm-bg);
+  border-radius: 0 14px 14px 0;
+  color: var(--soft);
+  font-size: 0.95rem;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.ask-progress {
+  display: grid;
+  gap: 8px;
+}
+.ask-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 80%, #fff);
+  overflow: hidden;
+}
+.ask-fill {
+  height: 100%;
+  background: var(--calm);
+  border-radius: 999px;
+  transition: width 200ms ease;
+}
+.back-link {
+  justify-self: start;
+  min-height: 40px;
+  padding-left: 0;
+}
+.choices.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.choices.pair .pick:nth-child(n + 3) {
+  grid-column: 1 / -1;
 }
 .welcome {
   margin-top: 24px;

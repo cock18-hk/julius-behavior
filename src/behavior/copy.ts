@@ -5,8 +5,8 @@ export const COPY = {
 
   welcome: {
     kicker: '很高興見到你',
-    title: '由一次小小嘅紀錄開始',
-    lead: '孩子爆發嗰陣，幫你錄低、答幾句。同一句再出現，一起搵出可以跟住做嘅做法。',
+    title: '今天，想由邊度開始？',
+    lead: '由一次小小嘅紀錄開始。孩子爆發嗰陣，幫你錄低、答幾句；同一句再出現，一起搵可以跟住做嘅做法。',
     privacy: '片同答案只留喺呢部機。唔診斷，亦唔代替醫生或治療師。',
     start: '開始用',
   },
@@ -41,8 +41,13 @@ export const COPY = {
   },
 
   home: {
+    hello: '很高興見到你',
+    ask: '而家可以做咩？',
+    helpTitle: '我可以幫你',
     record: '錄低今次',
+    recordHint: '爆發嗰陣錄低，之後答幾句就得。',
     history: '之前記低嘅',
+    historyHint: '翻睇舊紀錄，同埋孩子靜咗之後可以跟住做嘅。',
     footer: '片同答案只留喺呢部機。唔代替醫生或治療師。有即時危險，打 999。',
     profile: '孩子資料',
     firstLabel: '今次呢一句',
@@ -78,7 +83,8 @@ export const COPY = {
 
   ask: {
     lead: '想問你幾句，一次一句。',
-    progress: (n: number, total: number) => `已完成 ${n - 1} / ${total} 題`,
+    notice: '呢啲題只係幫你記清楚今次。唔診斷，亦唔代替醫生或治療師。',
+    progress: (done: number, total: number) => `已完成 ${done} / ${total} 題`,
     remaining: (n: number) => (n <= 0 ? '' : `仲有 ${n} 題未答。`),
     next: '下一題',
     review: '睇返一次',
