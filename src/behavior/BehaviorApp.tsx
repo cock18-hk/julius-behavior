@@ -613,7 +613,7 @@ function ParentAiForm(props: { onDone: () => void }) {
   return (
     <section className="card">
       <h1>你的 AI</h1>
-      <p className="lead">用你自己常用的。這頁不問。鑰匙只留在這部手機。</p>
+      <p className="lead">用你自己常用的 AI。鑰匙係 AI 公司畀你嘅一串字母數字，貼落下面，只留喺呢部手機。</p>
       <div className="chips">
         {(['google', 'deepseek', 'other'] as ParentKind[]).map((item) => (
           <button key={item} className={kind === item ? 'chip on' : 'chip'} type="button" onClick={() => setKind(item)}>
@@ -621,11 +621,11 @@ function ParentAiForm(props: { onDone: () => void }) {
           </button>
         ))}
       </div>
-      {kind === 'google' && <p className="hint">Google 可以睇這條片。</p>}
-      {kind === 'deepseek' && <p className="hint">DeepSeek 睇不到片。題目用後備。</p>}
+      {kind === 'google' && <p className="hint">Google 可以睇這條片。未有鑰匙？去 aistudio.google.com 撳「取得 API 金鑰」，複製，貼落下面。免費。</p>}
+      {kind === 'deepseek' && <p className="hint">DeepSeek 睇不到片，題目用後備。鑰匙去 platform.deepseek.com 攞。</p>}
       {kind === 'other' && <p className="hint">填你自己 host 的網址。睇到圖的先讀到這條片。Qwen VL 可以用。</p>}
       <label className="field">鑰匙
-        <input type="password" autoComplete="off" value={key} onChange={(event) => setKey(event.target.value)} />
+        <input type="password" autoComplete="off" placeholder="貼上嗰串字母數字" value={key} onChange={(event) => setKey(event.target.value)} />
       </label>
       {kind === 'other' && (
         <>
