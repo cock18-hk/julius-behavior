@@ -1,0 +1,35 @@
+:root {
+  --bg: #f7f5f0;
+  --card: #ffffff;
+  --text: #22221f;
+  --soft: #6b6b66;
+  --border: #e3e0d8;
+  --calm: #2e6f5c;
+  --calm-bg: #e4f0eb;
+  --warm: #b4522a;
+  --warm-bg: #fbeee8;
+  --blue: #375a8a;
+  --blue-bg: #e8eef7;
+  --focus: #1d5c47;
+
+  font: 20px/1.5 ui-sans-serif, system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; min-height: 100vh; }
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
