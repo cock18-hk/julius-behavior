@@ -64,3 +64,15 @@ export async function promptInstall() {
   const choice = await event.userChoice
   return choice.outcome === 'accepted'
 }
+
+const DISMISS_KEY = 'julius-install-dismissed'
+
+export function installDismissed() {
+  if (typeof localStorage === 'undefined') return false
+  return localStorage.getItem(DISMISS_KEY) === '1'
+}
+
+export function dismissInstall() {
+  if (typeof localStorage === 'undefined') return
+  localStorage.setItem(DISMISS_KEY, '1')
+}

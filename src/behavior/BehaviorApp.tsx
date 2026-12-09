@@ -26,7 +26,7 @@ import { partialInterval, ratePerHour } from './measure.ts'
 import { hearCantonese } from './voice.ts'
 import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, outcomeDetail, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, specifyOutcome, specifyTrigger, withPriorCheck, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
 import { COPY } from './copy.ts'
-import { canPromptInstall, isIos, isIpad, isStandalone, listenInstallReady, promptInstall, watchInstallPrompt } from './install.ts'
+import { canPromptInstall, dismissInstall, installDismissed, isIos, isIpad, isStandalone, listenInstallReady, promptInstall, watchInstallPrompt } from './install.ts'
 import { posterFrame, readVideo } from './frames.ts'
 import {
   addChild,
@@ -478,7 +478,6 @@ export default function BehaviorApp() {
           )}
           <div className="dock">
             <button className="primary wide" type="button" onClick={beginRecord}>{COPY.home.record}</button>
-            <InstallHome />
             <button className="quiet wide" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>{COPY.home.history}</button>
           </div>
           <p className="hint foot-note">{COPY.home.footer}</p>
@@ -603,6 +602,7 @@ export default function BehaviorApp() {
 function InstallHome(props: { prominent?: boolean }) {
   const [ready, setReady] = useState(canPromptInstall())
   const [coach, setCoach] = useState(false)
+  const [hidden, setHidden] = useState(() => installDismissed())
   const [note, setNote] = useState('')
   const standalone = isStandalone()
   const ios = isIos()
@@ -610,12 +610,18 @@ function InstallHome(props: { prominent?: boolean }) {
 
   useEffect(() => listenInstallReady(() => setReady(canPromptInstall())), [])
 
-  useEffect(() => {
-    if (props.prominent && ios && !isStandalone()) setCoach(true)
-  }, [props.prominent, ios])
-
   if (standalone) {
     return <p className="hint">{COPY.install.done}</p>
+  }
+
+  if (hidden) return null
+
+  function closeCoach(remember: boolean) {
+    setCoach(false)
+    if (remember) {
+      dismissInstall()
+      setHidden(true)
+    }
   }
 
   async function onInstall() {
@@ -625,15 +631,14 @@ function InstallHome(props: { prominent?: boolean }) {
       setReady(canPromptInstall())
       if (ok) {
         setNote(COPY.install.done)
-        setCoach(false)
+        dismissInstall()
+        setHidden(true)
       }
       return
     }
     setCoach(true)
     if (!ios) setNote(COPY.install.fallback)
   }
-
-  const kind = ipad ? 'pad' : ios ? 'phone' : 'android'
 
   return (
     <>
@@ -648,11 +653,7 @@ function InstallHome(props: { prominent?: boolean }) {
         {note && <p className="hint">{note}</p>}
       </div>
       {coach && (
-        <div className={`install-coach ${kind}`} role="dialog" aria-modal="true" aria-label={COPY.install.coachTitle}>
-          <div className="install-coach-arrow" aria-hidden="true">
-            <span className="install-coach-share" />
-            <span className="install-coach-pointer" />
-          </div>
+        <div className="install-coach sheet" role="dialog" aria-modal="true" aria-label={COPY.install.coachTitle}>
           <div className="install-coach-card">
             <p className="kicker">{COPY.install.coachTitle}</p>
             <p className="install-why">{COPY.install.why}</p>
@@ -696,8 +697,8 @@ function InstallHome(props: { prominent?: boolean }) {
               )}
             </ol>
             <div className="actions">
-              <button className="primary wide" type="button" onClick={() => setCoach(false)}>{COPY.install.coachDone}</button>
-              <button className="quiet wide" type="button" onClick={() => setCoach(false)}>{COPY.install.coachClose}</button>
+              <button className="primary wide" type="button" onClick={() => closeCoach(true)}>{COPY.install.coachDone}</button>
+              <button className="quiet wide" type="button" onClick={() => closeCoach(true)}>{COPY.install.coachClose}</button>
             </div>
           </div>
         </div>
