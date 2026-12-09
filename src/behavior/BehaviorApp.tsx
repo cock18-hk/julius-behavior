@@ -183,7 +183,7 @@ export default function BehaviorApp() {
     setRetry(null)
     setDraft(null)
     setPlanKind('unseen')
-    setAnalyzing(true)
+    setAnalyzing(aiAvailable())
     setPhase('wait')
     let seen: Seen | null = null
     let videoSec: number | null = null
