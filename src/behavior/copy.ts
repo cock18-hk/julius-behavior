@@ -19,7 +19,7 @@ export const COPY = {
 
   firstRecord: {
     title: '準備好就錄低今次。',
-    support: '慢慢嚟，錄完再答。',
+    support: '慢慢嚟。錄完再答幾句就得。',
   },
 
   home: {
@@ -32,12 +32,12 @@ export const COPY = {
     againHint: '再出現一次，就寫成爆發點。',
     countHint: (n: number) => `已經 ${n} 次。`,
     laterHint: '孩子靜咗之後點做，入「之前記低嘅」睇。',
-    savedOnce: '今次記咗。同一句再出現，就寫成爆發點。',
+    savedOnce: '你記低咗。同一句再出現，就寫成爆發點。',
     mixed: '呢幾次各有一句。見到同一句，就寫成爆發點。',
   },
 
   wait: {
-    ready: '準備好就開始答。唔急。',
+    ready: '你已經錄咗。準備好就答幾句，唔急。',
     startAsk: '開始答',
     back: '返去',
   },
@@ -54,6 +54,8 @@ export const COPY = {
   },
 
   ask: {
+    lead: '想問你幾句，一次一句。',
+    progress: (n: number, total: number) => `第 ${n} 題 · 共 ${total} 題`,
     next: '下一題',
     review: '睇返一次',
     prev: '上一題',
@@ -63,11 +65,17 @@ export const COPY = {
     showClip: '睇呢條片',
     hideClip: '收起片',
     cancel: '唔儲存',
+    hintA: '唔記得就揀最似嗰件，或者自己寫。寫清楚邊個、做咗咩。',
+    hintB: '只寫你睇到嘅。例如孩子喊、孩子掉玩具。',
+    hintBSilent: '只寫睇到嘅身體、手、面、聲。',
+    hintC: '你當時即刻做咗咩？例如我鬧咗、我留低陪住。',
+    hintO: '完咗之後發生咗咩？例如孩子又攞返平板。',
+    hintR: '係就用上次嗰件。',
   },
 
   review: {
     title: '睇返一次',
-    hint: '對住條片睇一次。唔啱先改。寫「可留空」嘅，唔記得就留空。',
+    hint: '對住條片睇一次就得。唔啱先改。寫「可留空」嘅，唔記得就留空。',
     save: '儲存',
     cancel: '唔儲存',
   },

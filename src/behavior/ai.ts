@@ -175,21 +175,21 @@ export const EMPTY_ANSWERS: Record<AnswerKey, string> = { A: '', P: '', W: '', G
 
 const HURT: ParentQuestion = {
   slot: 'S',
-  ask: '有冇人受傷？',
+  ask: '今次有冇人受傷？',
   options: ['冇人受傷', '孩子弄亂咗物件', '孩子受傷或當時危險', '其他人受傷或當時危險'],
   many: false,
 }
 
 export const ASKS = {
-  A: '爆發前大約 30 分鐘，發生了什麼？',
-  P: '當時在哪裡？',
-  W: '當時有誰在？',
-  G: '當時在做什麼？',
-  N: '爆發前大約 5 分鐘，有什麼先兆？',
-  B: '孩子做了什麼？只寫看得到的。',
-  C: '你即時做了什麼？',
+  A: '爆發前大約 30 分鐘，發生咗咩事？',
+  P: '當時喺邊？',
+  W: '當時有邊個喺度？',
+  G: '當時做緊咩？',
+  N: '爆發前大約 5 分鐘，有冇先兆？',
+  B: '孩子做咗咩？只寫你睇到嘅。',
+  C: '你即時做咗咩？',
   V: '大約幾耐先恢復？',
-  O: '爆發完結之後，孩子得到了什麼？你叫孩子做的事，孩子有沒有做？',
+  O: '爆發完結之後，發生咗咩？',
 } as const
 
 export const BODY_OPTIONS = ['孩子肚餓', '孩子冇瞓好', '孩子唔舒服']
@@ -268,7 +268,7 @@ export function latestSpecific(antecedents: string[]): string {
 export function sameAgainQuestion(prior: string): ParentQuestion {
   return {
     slot: 'R',
-    ask: `今次爆發前，是不是又是「${prior}」？`,
+    ask: `今次爆發前，係咪又係「${prior}」？`,
     options: ['是，又是這一件', '不是，今次另一件'],
     many: false,
   }

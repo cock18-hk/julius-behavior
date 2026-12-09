@@ -1019,20 +1019,16 @@ function Ask(props: {
   }
   return (
     <section className="card">
-      <p className="hint">{props.draft.index + 1} / {props.draft.questions.length}</p>
+      {props.draft.index === 0 && <p className="hint">{COPY.ask.lead}</p>}
+      <p className="hint">{COPY.ask.progress(props.draft.index + 1, props.draft.questions.length)}</p>
       <h2 className="question">{question.ask}</h2>
       {question.many && <p className="hint">可以揀多過一個。</p>}
-      {question.slot === 'R' && <p className="hint">是，就用上次那一件。</p>}
-      {question.slot === 'A' && <p className="hint">揀一件可能在爆發前 30 分鐘發生過的事，或者自己寫。寫是誰、是哪一件。</p>}
-      {question.slot === 'W' && <p className="hint">寫在場的人。未列出的人，揀「其他」寫名。</p>}
-      {question.slot === 'G' && <p className="hint">寫是誰、在做哪一件。例如孩子打機。</p>}
-      {question.slot === 'N' && <p className="hint">寫是誰、變成怎樣。例如孩子的聲變大。</p>}
-      {question.slot === 'D' && <p className="hint">寫是誰、是哪一件。例如我話打機唔得。</p>}
-      {question.slot === 'F' && <p className="hint">寫是誰、是哪一件。例如孩子沒有做功課。</p>}
-      {question.slot === 'B' && <p className="hint">寫是誰、做了甚麼。例如孩子喊、孩子掉玩具。</p>}
-      {question.slot === 'B' && props.speaks === false && <p className="hint">只寫睇到的身體、手、面、聲。</p>}
-      {question.slot === 'C' && <p className="hint">寫是誰、做了甚麼。例如我鬧孩子、我畀返平板給孩子。</p>}
-      {question.slot === 'O' && <p className="hint">寫是誰、是哪一件。例如孩子又攞返平板，或者孩子沒有做功課。</p>}
+      {question.slot === 'R' && <p className="hint">{COPY.ask.hintR}</p>}
+      {question.slot === 'A' && <p className="hint">{COPY.ask.hintA}</p>}
+      {question.slot === 'B' && <p className="hint">{COPY.ask.hintB}</p>}
+      {question.slot === 'B' && props.speaks === false && <p className="hint">{COPY.ask.hintBSilent}</p>}
+      {question.slot === 'C' && <p className="hint">{COPY.ask.hintC}</p>}
+      {question.slot === 'O' && <p className="hint">{COPY.ask.hintO}</p>}
       <div className="choices">
         {question.options.map((option) => (
           <button key={option} className={props.draft.picked.includes(option) ? 'pick on' : 'quiet pick'} type="button" onClick={() => props.onChoose(option)}>
