@@ -28,6 +28,7 @@ import { loadParentAi, saveParentAi, type ParentKind } from './parentAi.ts'
 import { posterFrame, readVideo } from './frames.ts'
 import {
   addChild,
+  calmBlobs,
   deleteEpisode,
   listChildren,
   listEpisodes,
@@ -69,7 +70,7 @@ type ProfileDraft = {
   unusual: string
   concerns: string
   speaks: boolean | null
-  calmImage: Blob | null
+  calmImages: Blob[]
 }
 
 export default function BehaviorApp() {
@@ -151,7 +152,8 @@ export default function BehaviorApp() {
       unusual: input.unusual.trim(),
       concerns: input.concerns.trim(),
       speaks: input.speaks,
-      calmImage: input.calmImage,
+      calmImage: input.calmImages[0] ?? null,
+      calmImages: input.calmImages.slice(0, 4),
     }
     try {
       const row = input.id ? await updateChild({ ...payload, id: input.id }) : await addChild(payload)
@@ -400,10 +402,11 @@ export default function BehaviorApp() {
         cause: '',
         advice: '',
         nowPlan: blocked
-          ? planText('danger', owner?.speaks ?? null, Boolean(owner?.calmImage))
+          ? planText('danger', owner?.speaks ?? null, calmBlobs(owner).length > 0)
           : (() => {
               const prior = helpFor(episodes.map(helpRow), owner?.speaks ?? null)
-              return prior ? immediateText(prior, owner?.speaks ?? null, Boolean(owner?.calmImage)) : planText(kind, owner?.speaks ?? null, Boolean(owner?.calmImage))
+              const hasCalm = calmBlobs(owner).length > 0
+              return prior ? immediateText(prior, owner?.speaks ?? null, hasCalm) : planText(kind, owner?.speaks ?? null, hasCalm)
             })(),
       })
       setEpisodes((prev) => [episode, ...prev.filter((row) => row.id !== episode.id)])
@@ -428,7 +431,7 @@ export default function BehaviorApp() {
   }
 
   const speaks = child?.speaks ?? null
-  const calmImage = child?.calmImage ?? null
+  const calmImages = calmBlobs(child)
   const aiLine = parentAiHint()
 
   return (
@@ -455,9 +458,9 @@ export default function BehaviorApp() {
 
       {phase === 'now' && (
         <>
-          <Beside image={calmImage} />
+          <Beside images={calmImages} />
           {aiLine && <p className="hint">{aiLine}</p>}
-          <PlanCard home kind="unseen" speaks={speaks} image={calmImage} help={helpFor(episodes.map(helpRow), speaks)} episodes={episodes.length} />
+          <PlanCard home kind="unseen" speaks={speaks} images={calmImages} help={helpFor(episodes.map(helpRow), speaks)} episodes={episodes.length} />
           <div className="dock">
             <button className="primary wide" type="button" onClick={beginRecord}>記低這一次</button>
             <button className="quiet wide" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>已記低</button>
@@ -480,6 +483,7 @@ export default function BehaviorApp() {
       {phase === 'record' && child && (
         <Recorder
           childName={child.name}
+          images={calmImages}
           onCancel={backToNow}
           onDone={(video) => void filmed(video)}
         />
@@ -487,7 +491,7 @@ export default function BehaviorApp() {
 
       {phase === 'wait' && (
         <>
-          <CalmHold danger={planKind === 'danger'} image={calmImage} />
+          <CalmHold danger={planKind === 'danger'} images={calmImages} />
           {analyzing && <p className="hint">睇緊條片，等一等。這段時間先做上面那兩句。</p>}
           <div className="actions">
             {!analyzing && draft && <button className="primary wide" type="button" onClick={() => setPhase('ask')}>去答</button>}
@@ -498,7 +502,7 @@ export default function BehaviorApp() {
 
       {phase === 'retry' && retry && (
         <>
-          <CalmHold danger={false} image={calmImage} />
+          <CalmHold danger={false} images={calmImages} />
           <section className="card">
             <h2>{RETRY_TITLE}</h2>
             <p>{retryLine(retry)}</p>
@@ -512,7 +516,7 @@ export default function BehaviorApp() {
 
       {phase === 'plan' && (
         <>
-          <PlanCard kind={planKind} speaks={speaks} image={calmImage} />
+          <PlanCard kind={planKind} speaks={speaks} images={calmImages} />
           <button className="primary wide" type="button" disabled={saving} onClick={continuePlan}>{resume === 'save' ? '儲存' : resume === 'review' ? '去確認' : '繼續'}</button>
         </>
       )}
@@ -639,21 +643,36 @@ function ParentAiForm(props: { onDone: () => void }) {
   )
 }
 
-function Beside(props: { image: Blob | null; danger?: boolean; tall?: boolean }) {
-  const lines = comfortLines(Boolean(props.image))
+function Beside(props: { images: Blob[]; danger?: boolean; tall?: boolean }) {
+  const lines = comfortLines(props.images.length > 0)
   const className = ['card', 'beside', props.tall ? 'calm-hold' : '', props.danger ? 'danger-plan' : ''].filter(Boolean).join(' ')
   return (
     <section className={className}>
       <p className="soothe">{lines[0]}</p>
       <p className="soothe">{lines[1]}</p>
-      {props.image && <Photo blob={props.image} alt="你喜愛的事物或人" />}
+      <CalmPhotos images={props.images} />
       {props.danger && <p>{SAFETY}</p>}
     </section>
   )
 }
 
-function CalmHold(props: { danger: boolean; image: Blob | null }) {
-  return <Beside image={props.image} danger={props.danger} tall />
+function CalmHold(props: { danger: boolean; images: Blob[] }) {
+  return <Beside images={props.images} danger={props.danger} tall />
+}
+
+function CalmPhotos(props: { images: Blob[] }) {
+  const [index, setIndex] = useState(0)
+  const safe = Math.min(index, Math.max(props.images.length - 1, 0))
+  const image = props.images[safe]
+  if (!image) return null
+  return (
+    <>
+      <Photo blob={image} alt="令你冷靜的相片" />
+      {props.images.length > 1 && (
+        <button className="quiet" type="button" onClick={() => setIndex((safe + 1) % props.images.length)}>下一張</button>
+      )}
+    </>
+  )
 }
 
 function StepPager(props: { lines: { title?: string; text: string }[] }) {
@@ -676,8 +695,8 @@ function StepPager(props: { lines: { title?: string; text: string }[] }) {
   )
 }
 
-function PlanCard(props: { home?: boolean; kind: PlanKind; speaks: boolean | null; image: Blob | null; help?: ParentHelp | null; episodes?: number }) {
-  const lines = comfortLines(Boolean(props.image))
+function PlanCard(props: { home?: boolean; kind: PlanKind; speaks: boolean | null; images: Blob[]; help?: ParentHelp | null; episodes?: number }) {
+  const lines = comfortLines(props.images.length > 0)
   const help = props.help
   const steps = help?.now ?? planLines(props.kind)
   const singleDanger = props.kind === 'danger' && !help
@@ -694,7 +713,7 @@ function PlanCard(props: { home?: boolean; kind: PlanKind; speaks: boolean | nul
         <>
           <p className="soothe">{lines[0]}</p>
           <p className="soothe">{lines[1]}</p>
-          {props.image && <Photo blob={props.image} alt="你喜愛的事物或人" />}
+          <CalmPhotos images={props.images} />
         </>
       )}
       {singleDanger ? <p className="step-now">{steps[0]}</p> : (
@@ -814,17 +833,26 @@ function Profile(props: {
   const [age, setAge] = useState(ageFrom(props.child?.basics ?? ''))
   const [concerns, setConcerns] = useState(() => (props.child?.concerns ?? '').split('、').map((item) => SUSPECT_ALIASES[item.trim()] ?? item.trim()).filter(Boolean).join('、'))
   const [family, setFamily] = useState(props.child?.family ?? '')
-  const [calmImage, setCalmImage] = useState<Blob | null>(props.child?.calmImage ?? null)
+  const [calmImages, setCalmImages] = useState<Blob[]>(() => calmBlobs(props.child))
   const [imageError, setImageError] = useState('')
 
-  async function onFile(file: File | undefined) {
-    if (!file) return
+  async function onFiles(files: FileList | null) {
+    if (!files?.length) return
     setImageError('')
-    try {
-      setCalmImage(await compressImage(file))
-    } catch {
-      setImageError('這張圖讀唔到。')
+    const room = 4 - calmImages.length
+    if (room <= 0) {
+      setImageError('最多四張。')
+      return
     }
+    const next = [...calmImages]
+    for (const file of [...files].slice(0, room)) {
+      try {
+        next.push(await compressImage(file))
+      } catch {
+        setImageError('這張圖讀唔到。')
+      }
+    }
+    setCalmImages(next.slice(0, 4))
   }
 
   return (
@@ -841,16 +869,20 @@ function Profile(props: {
       <ChoiceField wide label="目前懷疑哪一種？" options={SUSPECT_OPTIONS} value={concerns} onChange={setConcerns} />
       <ChoiceField label="家裡有誰？" options={FAMILY_OPTIONS} value={family} onChange={setFamily} />
       <div className="field">
-        <span>上載一張你喜愛的事物或人。可以不放。</span>
-        {calmImage && <Photo blob={calmImage} alt="你喜愛的事物或人" />}
+        <span>上載令你冷靜嘅相片。最多四張。可以不放。</span>
+        {calmImages.map((blob, index) => (
+          <div className="calm-pick" key={`${blob.size}-${index}`}>
+            <Photo blob={blob} alt="令你冷靜的相片" />
+            <button className="quiet" type="button" onClick={() => setCalmImages((prev) => prev.filter((_, item) => item !== index))}>唔要這張</button>
+          </div>
+        ))}
         {imageError && <p className="error">{imageError}</p>}
-        <div className="row">
+        {calmImages.length < 4 && (
           <label className="file-btn">
             上載
-            <input type="file" accept="image/*" onChange={(event) => void onFile(event.target.files?.[0])} />
+            <input type="file" accept="image/*" multiple onChange={(event) => { void onFiles(event.target.files); event.target.value = '' }} />
           </label>
-          {calmImage && <button className="quiet" type="button" onClick={() => setCalmImage(null)}>唔要這張</button>}
-        </div>
+        )}
       </div>
       <button
         className="primary"
@@ -865,7 +897,7 @@ function Profile(props: {
           unusual: props.child?.unusual ?? '',
           concerns,
           speaks: props.child?.speaks ?? null,
-          calmImage,
+          calmImages,
         })}
       >
         {props.after === 'record' ? '儲存，去錄' : '儲存'}
@@ -876,7 +908,7 @@ function Profile(props: {
   )
 }
 
-function Recorder(props: { childName: string; onCancel: () => void; onDone: (video: Blob) => void }) {
+function Recorder(props: { childName: string; images: Blob[]; onCancel: () => void; onDone: (video: Blob) => void }) {
   const liveRef = useRef<HTMLVideoElement>(null)
   const recRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -965,6 +997,7 @@ function Recorder(props: { childName: string; onCancel: () => void; onDone: (vid
           </label>
         )}
       </div>
+      {recording && <RecordCalm images={props.images} />}
       {blob && (
         <div className="row">
           <button className="primary" type="button" onClick={() => props.onDone(blob)}>完成這條片</button>
@@ -973,6 +1006,25 @@ function Recorder(props: { childName: string; onCancel: () => void; onDone: (vid
       )}
       <button className="quiet" type="button" onClick={props.onCancel}>返去</button>
     </section>
+  )
+}
+
+function RecordCalm(props: { images: Blob[] }) {
+  const lines = comfortLines(props.images.length > 0)
+  const [index, setIndex] = useState(0)
+  const safe = Math.min(index, Math.max(props.images.length - 1, 0))
+  const image = props.images[safe]
+  useEffect(() => {
+    if (props.images.length < 2) return
+    const id = window.setInterval(() => setIndex((value) => (value + 1) % props.images.length), 6000)
+    return () => window.clearInterval(id)
+  }, [props.images.length])
+  return (
+    <div className="record-calm">
+      <p className="soothe">{lines[0]}</p>
+      <p className="soothe">{lines[1]}</p>
+      {image && <Photo blob={image} alt="令你冷靜的相片" />}
+    </div>
   )
 }
 

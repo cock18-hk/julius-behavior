@@ -108,6 +108,16 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .timer { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.4rem; text-align: center; }
 .recording .timer { color: var(--warm); }
+.record-calm {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  text-align: center;
+  background: var(--calm-bg);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.record-calm .photo { max-height: 26vh; width: auto; max-width: 100%; }
 .error { margin: 0; color: var(--warm); font-weight: 700; }
 .list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .item { width: 100%; text-align: left; display: grid; gap: 4px; }
@@ -153,6 +163,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 .calm-hold .soothe { font-size: 2rem; }
 .calm-hold .photo {
   max-height: min(70vh, 640px);
+}
+.calm-pick {
+  display: grid;
+  gap: 8px;
+}
+.calm-pick .photo {
+  max-height: 180px;
 }
 .plan-text { white-space: pre-wrap; margin: 0; }
 .card .notice { margin: 0; }

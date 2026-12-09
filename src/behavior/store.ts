@@ -10,6 +10,7 @@ export type Child = {
   concerns: string
   speaks: boolean | null
   calmImage: Blob | null
+  calmImages: Blob[]
 }
 
 export type Episode = {
@@ -87,8 +88,14 @@ function normalizeChild(row: Child): Child {
     unusual: row.unusual ?? '',
     concerns: row.concerns ?? '',
     speaks: row.speaks === true ? true : row.speaks === false ? false : null,
-    calmImage: row.calmImage instanceof Blob ? row.calmImage : null,
+    calmImage: calmBlobs(row)[0] ?? null,
+    calmImages: calmBlobs(row),
   }
+}
+
+export function calmBlobs(row: { calmImage?: Blob | null; calmImages?: Blob[] } | null | undefined): Blob[] {
+  if (Array.isArray(row?.calmImages)) return row.calmImages.filter((item): item is Blob => item instanceof Blob).slice(0, 4)
+  return row?.calmImage instanceof Blob ? [row.calmImage] : []
 }
 
 function normalizeEpisode(row: Episode): Episode {

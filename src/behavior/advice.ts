@@ -30,7 +30,7 @@ export function showSafety(text: string, severity: Severity | null): boolean {
 }
 
 export function comfortLines(hasImage: boolean): [string, string] {
-  if (hasImage) return ['你在。', '望住你喜愛的這張。']
+  if (hasImage) return ['你在。', '望住這張。']
   return ['你在孩子旁邊。', '肩膊放低。你留低。']
 }
 
