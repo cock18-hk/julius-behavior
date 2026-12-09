@@ -656,19 +656,42 @@ function InstallHome(props: { prominent?: boolean }) {
             <p className="kicker">{COPY.install.coachTitle}</p>
             <ol className="install-coach-steps">
               <li>
-                <span>{ipad ? COPY.install.iosPadShare : ios ? COPY.install.iosPhoneShare : COPY.install.androidHint}</span>
-                {ios && <IosShareGlyph />}
+                <span className="install-step-num" aria-hidden="true">1</span>
+                <span className="install-step-body">
+                  <span>{ipad ? COPY.install.iosPadShare : ios ? COPY.install.iosPhoneShare : COPY.install.androidHint}</span>
+                  {ios && <IosShareGlyph />}
+                </span>
               </li>
               {ios && (
                 <li>
-                  <span>{COPY.install.iosNextBefore}</span>
-                  <span className="install-sheet-item" aria-label={COPY.install.iosNextLabel}>
-                    <IosAddHomeGlyph />
-                    <span>{COPY.install.iosNextLabel}</span>
+                  <span className="install-step-num" aria-hidden="true">2</span>
+                  <span className="install-step-body">
+                    <span>{COPY.install.iosMoreBefore}</span>
+                    <span className="install-sheet-item" aria-label={COPY.install.iosMoreLabel}>
+                      <IosMoreGlyph />
+                      <span>{COPY.install.iosMoreLabel}</span>
+                    </span>
                   </span>
                 </li>
               )}
-              {ios && <li>{COPY.install.iosJoin}</li>}
+              {ios && (
+                <li>
+                  <span className="install-step-num" aria-hidden="true">3</span>
+                  <span className="install-step-body">
+                    <span>{COPY.install.iosNextBefore}</span>
+                    <span className="install-sheet-item" aria-label={COPY.install.iosNextLabel}>
+                      <IosAddHomeGlyph />
+                      <span>{COPY.install.iosNextLabel}</span>
+                    </span>
+                  </span>
+                </li>
+              )}
+              {ios && (
+                <li>
+                  <span className="install-step-num" aria-hidden="true">4</span>
+                  <span className="install-step-body">{COPY.install.iosJoin}</span>
+                </li>
+              )}
             </ol>
             <div className="actions">
               <button className="primary wide" type="button" onClick={() => setCoach(false)}>{COPY.install.coachDone}</button>
@@ -692,6 +715,15 @@ function IosShareGlyph() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </svg>
+  )
+}
+
+function IosMoreGlyph() {
+  return (
+    <svg className="install-glyph more" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#e8e8ed" stroke="#c7c7cc" strokeWidth="1.2" />
+      <path d="M7.5 10.2 12 14.7l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

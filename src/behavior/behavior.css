@@ -199,18 +199,40 @@ button.chip.on { background: var(--calm); color: #fff; border-color: var(--calm)
 .install-coach-card ol,
 .install-coach-steps {
   margin: 0;
-  padding-left: 1.3em;
+  padding: 0;
+  list-style: none;
   display: grid;
   gap: 12px;
   font-size: 1.08rem;
   line-height: 1.45;
   font-weight: 700;
+  counter-reset: none;
 }
 .install-coach-steps li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: start;
+  gap: 10px;
+}
+.install-step-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--calm);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.install-step-body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-height: 36px;
+  padding-top: 4px;
 }
 .install-glyph {
   width: 28px;
@@ -219,7 +241,8 @@ button.chip.on { background: var(--calm); color: #fff; border-color: var(--calm)
   color: #1d1d1f;
   vertical-align: middle;
 }
-.install-glyph.add-home {
+.install-glyph.add-home,
+.install-glyph.more {
   width: 26px;
   height: 26px;
 }
