@@ -13,7 +13,7 @@ export const COPY = {
   },
 
   comfort: {
-    withPhoto: ['你喺度。', '慢慢望住呢張。'] as [string, string],
+    withPhoto: ['陪住你。', '慢慢望住呢張。'] as [string, string],
     withoutPhoto: ['你喺孩子身邊。', '肩膊放鬆啲。你陪住佢。'] as [string, string],
   },
 
@@ -38,7 +38,7 @@ export const COPY = {
 
   wait: {
     hold: '你已經錄咗。呢三十秒，慢慢嚟。',
-    lines: ['肩膊放鬆啲。', '慢慢望住呢張。', '你喺度。'] as const,
+    lines: ['肩膊放鬆啲。', '慢慢望住呢張。', '陪住你。'] as const,
     tap: '撳一下',
     tapped: '好。',
     ready: '可以開始答幾句喇。唔急。',
