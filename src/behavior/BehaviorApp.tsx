@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   comfortLines,
   durationLine,
+  firstRecordLines,
   exampleFor,
   helpFor,
   immediateText,
@@ -460,7 +461,14 @@ export default function BehaviorApp() {
         <>
           <Beside images={calmImages} />
           {aiLine && <p className="hint">{aiLine}</p>}
-          <PlanCard home kind="unseen" speaks={speaks} images={calmImages} help={helpFor(episodes.map(helpRow), speaks)} episodes={episodes.length} />
+          {episodes.length === 0 ? (
+            <section className="card">
+              <p className="soothe">{firstRecordLines()[0]}</p>
+              <p>{firstRecordLines()[1]}</p>
+            </section>
+          ) : (
+            <PlanCard home kind="unseen" speaks={speaks} images={calmImages} help={helpFor(episodes.map(helpRow), speaks)} episodes={episodes.length} />
+          )}
           <div className="dock">
             <button className="primary wide" type="button" onClick={beginRecord}>記低這一次</button>
             <button className="quiet wide" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>已記低</button>

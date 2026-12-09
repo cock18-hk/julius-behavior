@@ -34,6 +34,10 @@ export function comfortLines(hasImage: boolean): [string, string] {
   return ['你在孩子旁邊。', '肩膊放低。你留低。']
 }
 
+export function firstRecordLines(): [string, string] {
+  return ['而家錄低今次。', '揸住鏡頭望住佢，就係陪住佢。']
+}
+
 export function planLines(kind: PlanKind): string[] {
   if (kind === 'danger') return [SAFETY]
   if (kind === 'hit') return ['人同硬物先分開，你留低。', '你只講幾個字，語氣平靜。', '等手腳慢下來，再做下一件。']
