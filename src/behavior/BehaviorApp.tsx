@@ -641,6 +641,7 @@ function InstallHome(props: { prominent?: boolean }) {
         <button className="primary wide install-btn" type="button" onClick={() => void onInstall()}>
           {COPY.install.button}
         </button>
+        <p className="hint">{COPY.install.why}</p>
         {props.prominent && (
           <p className="hint">{ready ? COPY.install.androidHint : ios ? COPY.install.iosNote : COPY.install.androidHint}</p>
         )}
@@ -654,6 +655,7 @@ function InstallHome(props: { prominent?: boolean }) {
           </div>
           <div className="install-coach-card">
             <p className="kicker">{COPY.install.coachTitle}</p>
+            <p className="install-why">{COPY.install.why}</p>
             <ol className="install-coach-steps">
               <li>
                 <span className="install-step-num" aria-hidden="true">1</span>
