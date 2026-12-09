@@ -1,6 +1,6 @@
 const STORAGE = 'julius-parent-ai'
 
-export type ParentKind = 'google' | 'deepseek' | 'other'
+export type ParentKind = 'google' | 'openai' | 'deepseek' | 'other'
 
 export type ParentAi = {
   kind: ParentKind
@@ -13,6 +13,8 @@ type Part = { type: string; text?: string; image_url?: { url: string } }
 type Content = string | Part[]
 type Message = { role: string; content: Content }
 
+const KINDS: ParentKind[] = ['google', 'openai', 'deepseek', 'other']
+
 export function loadParentAi(): ParentAi | null {
   try {
     const raw = localStorage.getItem(STORAGE)
@@ -20,7 +22,7 @@ export function loadParentAi(): ParentAi | null {
     const data = JSON.parse(raw) as Partial<ParentAi>
     const key = typeof data.key === 'string' ? data.key.trim() : ''
     if (!key) return null
-    if (data.kind !== 'google' && data.kind !== 'deepseek' && data.kind !== 'other') return null
+    if (!data.kind || !KINDS.includes(data.kind)) return null
     return {
       kind: data.kind,
       key,
@@ -85,8 +87,13 @@ async function askGoogle(ai: ParentAi, messages: Message[]): Promise<string> {
 }
 
 async function askChat(ai: ParentAi, messages: Message[]): Promise<string> {
-  const url = ai.kind === 'deepseek' ? 'https://api.deepseek.com/chat/completions' : ai.base
-  const model = ai.kind === 'deepseek' ? 'deepseek-chat' : ai.model || 'gpt-4o'
+  const url =
+    ai.kind === 'deepseek'
+      ? 'https://api.deepseek.com/chat/completions'
+      : ai.kind === 'openai'
+        ? 'https://api.openai.com/v1/chat/completions'
+        : ai.base
+  const model = ai.kind === 'deepseek' ? 'deepseek-chat' : ai.kind === 'openai' ? ai.model || 'gpt-4o' : ai.model || 'gpt-4o'
   if (!url) throw new Error('ai none')
   const res = await fetch(url, {
     method: 'POST',

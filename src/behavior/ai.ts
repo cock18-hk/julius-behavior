@@ -7,9 +7,10 @@ export function aiAvailable() {
 
 export function parentAiHint() {
   const ai = loadParentAi()
-  if (!ai) return '未接 AI。照樣用到，問多幾句。'
-  if (ai.kind === 'deepseek') return 'DeepSeek 睇不到片。照樣用到，問多幾句。'
-  if (ai.kind === 'other' && !ai.base) return '未填網址。照樣用到，問多幾句。'
+  if (!ai) return '未接 AI。照樣用到，答多幾句就得。'
+  if (ai.kind === 'deepseek') return 'DeepSeek 睇唔到片。照樣用到，答多幾句就得。'
+  if (ai.kind === 'openai') return '已接 ChatGPT。如果問唔到，照樣用到，答多幾句就得。'
+  if (ai.kind === 'other' && !ai.base) return '未填網址。照樣用到，答多幾句就得。'
   return ''
 }
 
@@ -38,12 +39,12 @@ export type Seen = {
 
 export type ClipReject = 'empty' | 'age' | 'person'
 
-export const RETRY_TITLE = '請再次輸入。'
+export const RETRY_TITLE = '呢條片用唔到。'
 
 export function retryLine(kind: ClipReject): string {
-  if (kind === 'empty') return '片入面冇人。'
-  if (kind === 'age') return '片入面孩子嘅年齡同你提供嘅唔符。'
-  return '同上次嘅片唔係同一人。'
+  if (kind === 'empty') return '片入面見唔到人。'
+  if (kind === 'age') return '入面個孩子，同你寫嘅歲數唔似。'
+  return '同上條片入面，唔似同一個人。'
 }
 
 export function ageMismatch(given: number | null, seenYears: number | null): boolean {

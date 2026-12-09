@@ -470,10 +470,10 @@ export default function BehaviorApp() {
             <PlanCard home kind="unseen" speaks={speaks} images={calmImages} help={helpFor(episodes.map(helpRow), speaks)} episodes={episodes.length} />
           )}
           <div className="dock">
-            <button className="primary wide" type="button" onClick={beginRecord}>記低這一次</button>
-            <button className="quiet wide" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>已記低</button>
+            <button className="primary wide" type="button" onClick={beginRecord}>錄低今次</button>
+            <button className="quiet wide" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>之前記低嘅</button>
           </div>
-          <p className="hint">片同答案只留喺呢部機。唔代替醫生或治療師。有即時危險打 999。</p>
+          <p className="hint">片同答案只留喺呢部機。唔代替醫生或治療師。有即時危險，打 999。</p>
         </>
       )}
 
@@ -500,9 +500,9 @@ export default function BehaviorApp() {
       {phase === 'wait' && (
         <>
           <CalmHold danger={planKind === 'danger'} images={calmImages} />
-          {analyzing && <p className="hint">睇緊條片，等一等。這段時間先做上面那兩句。</p>}
+          {analyzing && <p className="hint">睇緊條片，等一等。呢段時間，做住上面嗰兩句先。</p>}
           <div className="actions">
-            {!analyzing && draft && <button className="primary wide" type="button" onClick={() => setPhase('ask')}>去答</button>}
+            {!analyzing && draft && <button className="primary wide" type="button" onClick={() => setPhase('ask')}>開始答</button>}
             <button className="quiet wide" type="button" onClick={backToNow}>返去</button>
           </div>
         </>
@@ -604,31 +604,32 @@ function ParentAiForm(props: { onDone: () => void }) {
   function keep() {
     const trimmed = key.trim()
     if (!trimmed) {
-      setNote('寫下你的鑰匙。')
+      setNote('貼上嗰串字母數字先。')
       return
     }
     if (kind === 'other' && !base.trim()) {
-      setNote('寫下這個 AI 的網址。')
+      setNote('寫低呢個 AI 嘅網址先。')
       return
     }
     saveParentAi({ kind, key: trimmed, base, model })
-    setNote('已留在這部手機。')
+    setNote('已留喺呢部手機。')
   }
 
   return (
     <section className="card">
       <h1>你的 AI</h1>
-      <p className="lead">用你自己常用的 AI。鑰匙係 AI 公司畀你嘅一串字母數字，貼落下面，只留喺呢部手機。</p>
-      <p className="hint">冇鑰匙？唔接都用到，只係答多幾句。撳「返去」照樣記得。</p>
+      <p className="lead">用你自己常用嘅 AI。鑰匙係 AI 公司畀你嘅一串字母數字，貼落下面，只留喺呢部手機。</p>
+      <p className="hint">冇鑰匙？唔接都用到，答多幾句就得。撳「返去」照樣記得。</p>
       <div className="chips">
-        {(['google', 'deepseek', 'other'] as ParentKind[]).map((item) => (
+        {(['google', 'openai', 'deepseek', 'other'] as ParentKind[]).map((item) => (
           <button key={item} className={kind === item ? 'chip on' : 'chip'} type="button" onClick={() => setKind(item)}>
-            {item === 'google' ? 'Google' : item === 'deepseek' ? 'DeepSeek' : '其他'}
+            {item === 'google' ? 'Google' : item === 'openai' ? 'ChatGPT' : item === 'deepseek' ? 'DeepSeek' : '其他'}
           </button>
         ))}
       </div>
       {kind === 'google' && <p className="hint">Google 可以睇這條片。未有鑰匙？去 aistudio.google.com 撳「取得 API 金鑰」，複製，貼落下面。免費。</p>}
-      {kind === 'deepseek' && <p className="hint">DeepSeek 睇不到片，題目用後備。鑰匙去 platform.deepseek.com 攞。</p>}
+      {kind === 'openai' && <p className="hint">ChatGPT 可以睇這條片。鑰匙去 platform.openai.com 攞，貼落下面。有啲手機瀏覽器可能問唔到——問唔到就照樣用到，答多幾句就得。</p>}
+      {kind === 'deepseek' && <p className="hint">DeepSeek 睇唔到片。鑰匙去 platform.deepseek.com 攞。照樣用到，答多幾句就得。</p>}
       {kind === 'other' && <p className="hint">填你自己 host 的網址。睇到圖的先讀到這條片。Qwen VL 可以用。</p>}
       <label className="field">鑰匙
         <input type="password" autoComplete="off" placeholder="貼上嗰串字母數字" value={key} onChange={(event) => setKey(event.target.value)} />
@@ -636,7 +637,7 @@ function ParentAiForm(props: { onDone: () => void }) {
       {kind === 'other' && (
         <>
           <label className="field">網址
-            <input value={base} placeholder="https://api.openai.com/v1/chat/completions" onChange={(event) => setBase(event.target.value)} />
+            <input value={base} placeholder="https://……/v1/chat/completions" onChange={(event) => setBase(event.target.value)} />
           </label>
           <label className="field">模型
             <input value={model} placeholder="Qwen2.5-VL-7B-Instruct" onChange={(event) => setModel(event.target.value)} />
@@ -645,7 +646,7 @@ function ParentAiForm(props: { onDone: () => void }) {
         </>
       )}
       {note && <p className="hint">{note}</p>}
-      <button className="primary wide" type="button" onClick={keep}>留在這部手機</button>
+      <button className="primary wide" type="button" onClick={keep}>留喺呢部手機</button>
       <button className="quiet wide" type="button" onClick={props.onDone}>返去</button>
     </section>
   )
@@ -712,7 +713,7 @@ function PlanCard(props: { home?: boolean; kind: PlanKind; speaks: boolean | nul
     <section className={props.kind === 'danger' ? 'card danger-plan' : 'card'}>
       {props.home && help && (
         <>
-          <p className="kicker">{help.firstTime ? '今次這一句' : '爆發點'}</p>
+          <p className="kicker">{help.firstTime ? '今次呢一句' : '爆發點'}</p>
           <p className="point">「{shownTrigger(help.label)}」</p>
           <p className="hint">{help.firstTime ? '再出現一次，就寫成爆發點。' : `已經 ${help.count} 次。`}</p>
         </>
@@ -728,9 +729,9 @@ function PlanCard(props: { home?: boolean; kind: PlanKind; speaks: boolean | nul
         <StepPager key={`${help?.label ?? props.kind}-${help?.count ?? 0}`} lines={steps.map((text) => ({ text }))} />
       )}
       {props.speaks === false && <p>用動作或牌子同孩子溝通。</p>}
-      {help && help.later.length > 0 && <p className="hint">孩子靜下來之後的做法，在「已記低」。</p>}
-      {!help && props.episodes === 1 && <p className="hint">今次記低了。再出現同一句，就寫成爆發點。</p>}
-      {!help && (props.episodes ?? 0) >= 2 && <p className="hint">這幾次各有一句。再見到同一句，就寫成爆發點。</p>}
+      {help && help.later.length > 0 && <p className="hint">孩子靜咗之後點做，入「之前記低嘅」睇。</p>}
+      {!help && props.episodes === 1 && <p className="hint">今次記咗。同一句再出現，就寫成爆發點。</p>}
+      {!help && (props.episodes ?? 0) >= 2 && <p className="hint">呢幾次各有一句。見到同一句，就寫成爆發點。</p>}
     </section>
   )
 }
@@ -980,17 +981,17 @@ function Recorder(props: { childName: string; images: Blob[]; onCancel: () => vo
     <section className={recording ? 'card recording' : 'card'}>
       <h2>{props.childName}</h2>
       <p className="hint">一次可以有多過一個動作。錄完再答。</p>
-      <p className="notice">畫面會照原樣送去你接嘅 AI 先分析到，入面所有人都會睇到。片的副本留喺呢部機。呢個唔係評估。</p>
+      <p className="notice">如果你接咗 AI，畫面會照原樣送去先分析到，入面所有人都會睇到。片嘅副本留喺呢部機。呢個唔係評估。</p>
       {error && <p className="error">{error}</p>}
       {!blob && <video className="preview" ref={liveRef} playsInline muted />}
       {blob && <Clip blob={blob} />}
       {recording && <p className="timer">{clock(seconds)}</p>}
       <div className="row">
-        {!recording && !blob && <button className="primary" type="button" onClick={() => void start()}>開鏡頭錄</button>}
+        {!recording && !blob && <button className="primary" type="button" onClick={() => void start()}>開鏡頭</button>}
         {recording && <button className="danger" type="button" onClick={stop}>停</button>}
         {!recording && (
           <label className="file-btn">
-            揀已有的片
+            揀已有嘅片
             <input
               type="file"
               accept="video/*"
@@ -1008,8 +1009,8 @@ function Recorder(props: { childName: string; images: Blob[]; onCancel: () => vo
       {recording && <RecordCalm images={props.images} />}
       {blob && (
         <div className="row">
-          <button className="primary" type="button" onClick={() => props.onDone(blob)}>完成這條片</button>
-          <button className="quiet" type="button" onClick={() => setBlob(null)}>重錄</button>
+          <button className="primary" type="button" onClick={() => props.onDone(blob)}>用呢條片</button>
+          <button className="quiet" type="button" onClick={() => setBlob(null)}>再錄</button>
         </div>
       )}
       <button className="quiet" type="button" onClick={props.onCancel}>返去</button>
@@ -1057,7 +1058,7 @@ function Ask(props: {
   const ready = props.draft.picked.length > 0 || (props.draft.other && props.text.trim() !== '')
   async function speak() {
     setHearing(true)
-    setVoiceNote('講一句。第一次要下載，等耐啲。')
+    setVoiceNote('講一句就得。第一次要下載，等耐啲。')
     try {
       const heard = await hearCantonese()
       if (!heard) {
@@ -1146,10 +1147,10 @@ function Review(props: {
   const ready = Boolean(answers.A.trim() && answers.B.trim()) && Boolean(props.draft.severity)
   return (
     <section className="card">
-      <h2>讀返一次</h2>
+      <h2>睇返一次</h2>
       <p className="hint">{when(props.draft.when)}</p>
       <ReviewClip blob={props.draft.video} />
-      <p className="hint">對住條片看一次。片裡見到的已經寫低，唔啱先改。寫「可留空」的格，唔記得就留空。</p>
+      <p className="hint">對住條片睇一次。片裡見到嘅已經寫低，唔啱先改。寫「可留空」嘅格，唔記得就留空。</p>
       {fields.map((field) => (
         <label className="field" key={field.slot}>
           <span>{field.label}{field.must ? '' : '（可留空）'}</span>
@@ -1196,7 +1197,7 @@ function Detail(props: {
       <p className="hint">{when(episode.created)}</p>
       {help && help.now.length > 0 && (
         <>
-          <p className="kicker">而家可以做</p>
+          <p className="kicker">而家可以咁做</p>
           <StepPager key={`${help.label}-${help.count}-now`} lines={help.now.map((text) => ({ text }))} />
         </>
       )}
@@ -1264,7 +1265,7 @@ function History(props: {
         </section>
       )}
       <section>
-        <h2>已記低</h2>
+        <h2>之前記低嘅</h2>
         {props.episodes.length === 0 && <p className="hint">未有紀錄。</p>}
         <ul className="list">
           {props.episodes.map((episode) => (
@@ -1296,8 +1297,8 @@ function AnswerBlock(props: { episodes: Episode[]; speaks: boolean | null; force
   const help = helpFor(props.episodes.map(helpRow), props.speaks)
   if (!help) {
     const text = props.episodes.length < 2
-      ? '已記低。再出現同一句，就寫成爆發點。'
-      : '這幾次各有一句。再見到同一句，就寫成爆發點。'
+      ? '記咗。同一句再出現，就寫成爆發點。'
+      : '呢幾次各有一句。見到同一句，就寫成爆發點。'
     return <p>{text}</p>
   }
   if (help.later.length === 0) {
@@ -1310,11 +1311,11 @@ function AnswerBlock(props: { episodes: Episode[]; speaks: boolean | null; force
   }
   return (
     <>
-      <h2>孩子靜下來之後</h2>
+      <h2>孩子靜咗之後</h2>
       <p className="point">「{shownTrigger(help.label)}」</p>
       <p className="hint">{help.firstTime ? '再出現一次，就寫成爆發點。' : `已經 ${help.count} 次。`}</p>
       <StepPager key={`${help.label}-${help.count}`} lines={help.later} />
-      <p className="hint">爆發進行中，先做主頁那一句。</p>
+      <p className="hint">爆發緊嗰陣，先做主頁嗰句。</p>
     </>
   )
 }
