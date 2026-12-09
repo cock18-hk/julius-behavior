@@ -58,7 +58,7 @@ type Draft = {
   watchMin: string
 }
 
-type Phase = 'now' | 'profile' | 'record' | 'wait' | 'retry' | 'plan' | 'ask' | 'review' | 'saved' | 'detail' | 'history'
+type Phase = 'boot' | 'welcome' | 'now' | 'profile' | 'record' | 'wait' | 'retry' | 'plan' | 'ask' | 'review' | 'saved' | 'detail' | 'history'
 type Resume = 'ask' | 'review' | 'save'
 
 type ProfileDraft = {
@@ -77,7 +77,7 @@ export default function BehaviorApp() {
   const [children, setChildren] = useState<Child[]>([])
   const [childId, setChildId] = useState('')
   const [episodes, setEpisodes] = useState<Episode[]>([])
-  const [phase, setPhase] = useState<Phase>('now')
+  const [phase, setPhase] = useState<Phase>('boot')
   const [retry, setRetry] = useState<ClipReject | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [planKind, setPlanKind] = useState<PlanKind>('unseen')
@@ -97,6 +97,7 @@ export default function BehaviorApp() {
     void listChildren().then((rows) => {
       setChildren(rows)
       if (rows[0]) setChildId((current) => current || rows[0].id)
+      setPhase(rows.length === 0 ? 'welcome' : 'now')
     })
   }, [])
 
@@ -447,6 +448,16 @@ export default function BehaviorApp() {
         </div>
       )}
       {error && <p className="error">{error}</p>}
+
+      {phase === 'welcome' && (
+        <section className="card welcome">
+          <p className="kicker">第一次嚟</p>
+          <h1>記低爆發，搵重複出現嗰句</h1>
+          <p className="lead">孩子爆發嗰陣，幫你錄低、答幾句。同一句再出現，就寫成爆發點，再畀你而家同平靜時可以做嘅做法。</p>
+          <p className="hint">片同答案只留喺呢部機。唔診斷，亦唔代替醫生或治療師。</p>
+          <button className="primary wide" type="button" onClick={() => openProfile(null, 'now')}>開始，先寫個名</button>
+        </section>
+      )}
 
       {phase === 'now' && (
         <>

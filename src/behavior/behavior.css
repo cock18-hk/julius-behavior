@@ -59,6 +59,24 @@ button.chip.on { background: var(--calm); color: #fff; border-color: var(--calm)
   border-color: transparent;
   gap: 8px;
 }
+.welcome {
+  margin-top: 24px;
+  gap: 16px;
+  padding: 28px 20px;
+  background: var(--calm-bg);
+  border-color: transparent;
+}
+.welcome h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  line-height: 1.35;
+}
+.welcome .lead {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: inherit;
+}
 .foot-note {
   text-align: center;
   font-size: 0.92rem;
