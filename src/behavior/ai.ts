@@ -1,17 +1,8 @@
 import { hideNegatedDanger, looksDangerous, negatedDanger } from './advice.ts'
-import { askParent, loadParentAi, seesPictures } from './parentAi.ts'
+import { askParent } from './parentAi.ts'
 
 export function aiAvailable() {
-  return seesPictures()
-}
-
-export function parentAiHint() {
-  const ai = loadParentAi()
-  if (!ai) return '未接 AI。照樣用到，答多幾句就得。'
-  if (ai.kind === 'deepseek') return 'DeepSeek 睇唔到片。照樣用到，答多幾句就得。'
-  if (ai.kind === 'openai') return '已接 ChatGPT。如果問唔到，照樣用到，答多幾句就得。'
-  if (ai.kind === 'other' && !ai.base) return '未填網址。照樣用到，答多幾句就得。'
-  return ''
+  return false
 }
 
 export type Seen = {

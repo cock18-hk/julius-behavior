@@ -24,8 +24,7 @@ import {
 } from './advice.ts'
 import { partialInterval, ratePerHour } from './measure.ts'
 import { hearCantonese } from './voice.ts'
-import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, outcomeDetail, parentAiHint, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, specifyOutcome, specifyTrigger, withPriorCheck, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
-import { loadParentAi, saveParentAi, type ParentKind } from './parentAi.ts'
+import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, outcomeDetail, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, specifyOutcome, specifyTrigger, withPriorCheck, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
 import { posterFrame, readVideo } from './frames.ts'
 import {
   addChild,
@@ -59,7 +58,7 @@ type Draft = {
   watchMin: string
 }
 
-type Phase = 'now' | 'profile' | 'record' | 'wait' | 'retry' | 'plan' | 'ask' | 'review' | 'saved' | 'detail' | 'history' | 'ai'
+type Phase = 'now' | 'profile' | 'record' | 'wait' | 'retry' | 'plan' | 'ask' | 'review' | 'saved' | 'detail' | 'history'
 type Resume = 'ask' | 'review' | 'save'
 
 type ProfileDraft = {
@@ -92,8 +91,6 @@ export default function BehaviorApp() {
   const [profileChild, setProfileChild] = useState<Child | null>(null)
   const [profileAfter, setProfileAfter] = useState<'now' | 'record'>('now')
   const [profileKey, setProfileKey] = useState(0)
-  const [aiBack, setAiBack] = useState<Phase>('now')
-  const [aiTick, setAiTick] = useState(0)
   const live = useRef(0)
 
   useEffect(() => {
@@ -433,17 +430,13 @@ export default function BehaviorApp() {
 
   const speaks = child?.speaks ?? null
   const calmImages = calmBlobs(child)
-  const aiLine = parentAiHint()
 
   return (
     <div className="app">
       <header className="top">
         <span className="brand">爆發紀錄</span>
-        {(phase === 'now' || phase === 'history') && (
-          <span className="row">
-            <button className="text-btn" type="button" onClick={() => { setAiBack(phase); setAiTick((n) => n + 1); setPhase('ai') }}>你的 AI</button>
-            {child && <button className="text-btn" type="button" onClick={() => openProfile(child, 'now')}>孩子資料</button>}
-          </span>
+        {(phase === 'now' || phase === 'history') && child && (
+          <button className="text-btn" type="button" onClick={() => openProfile(child, 'now')}>孩子資料</button>
         )}
       </header>
       {(phase === 'now' || phase === 'history') && children.length > 1 && (
@@ -455,16 +448,13 @@ export default function BehaviorApp() {
       )}
       {error && <p className="error">{error}</p>}
 
-      {phase === 'ai' && <ParentAiForm key={aiTick} onDone={() => setPhase(aiBack === 'ai' ? 'now' : aiBack)} />}
-
       {phase === 'now' && (
         <>
           <Beside images={calmImages} />
-          {aiLine && <p className="hint">{aiLine}</p>}
           {episodes.length === 0 ? (
-            <section className="card">
+            <section className="card first-nudge">
               <p className="soothe">{firstRecordLines()[0]}</p>
-              <p>{firstRecordLines()[1]}</p>
+              <p className="hint">{firstRecordLines()[1]}</p>
             </section>
           ) : (
             <PlanCard home kind="unseen" speaks={speaks} images={calmImages} help={helpFor(episodes.map(helpRow), speaks)} episodes={episodes.length} />
@@ -473,7 +463,7 @@ export default function BehaviorApp() {
             <button className="primary wide" type="button" onClick={beginRecord}>錄低今次</button>
             <button className="quiet wide" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>之前記低嘅</button>
           </div>
-          <p className="hint">片同答案只留喺呢部機。唔代替醫生或治療師。有即時危險，打 999。</p>
+          <p className="hint foot-note">片同答案只留喺呢部機。唔代替醫生或治療師。有即時危險，打 999。</p>
         </>
       )}
 
@@ -500,7 +490,7 @@ export default function BehaviorApp() {
       {phase === 'wait' && (
         <>
           <CalmHold danger={planKind === 'danger'} images={calmImages} />
-          {analyzing && <p className="hint">睇緊條片，等一等。呢段時間，做住上面嗰兩句先。</p>}
+          {!analyzing && draft && <p className="hint">準備好就開始答。唔急。</p>}
           <div className="actions">
             {!analyzing && draft && <button className="primary wide" type="button" onClick={() => setPhase('ask')}>開始答</button>}
             <button className="quiet wide" type="button" onClick={backToNow}>返去</button>
@@ -525,7 +515,7 @@ export default function BehaviorApp() {
       {phase === 'plan' && (
         <>
           <PlanCard kind={planKind} speaks={speaks} images={calmImages} />
-          <button className="primary wide" type="button" disabled={saving} onClick={continuePlan}>{resume === 'save' ? '儲存' : resume === 'review' ? '去確認' : '繼續'}</button>
+          <button className="primary wide" type="button" disabled={saving} onClick={continuePlan}>{resume === 'save' ? '儲存' : resume === 'review' ? '睇返一次' : '繼續'}</button>
         </>
       )}
 
@@ -590,65 +580,6 @@ export default function BehaviorApp() {
         />
       )}
     </div>
-  )
-}
-
-function ParentAiForm(props: { onDone: () => void }) {
-  const saved = loadParentAi()
-  const [kind, setKind] = useState<ParentKind>(saved?.kind ?? 'google')
-  const [key, setKey] = useState(saved?.key ?? '')
-  const [base, setBase] = useState(saved?.base ?? '')
-  const [model, setModel] = useState(saved?.model ?? '')
-  const [note, setNote] = useState('')
-
-  function keep() {
-    const trimmed = key.trim()
-    if (!trimmed) {
-      setNote('貼上嗰串字母數字先。')
-      return
-    }
-    if (kind === 'other' && !base.trim()) {
-      setNote('寫低呢個 AI 嘅網址先。')
-      return
-    }
-    saveParentAi({ kind, key: trimmed, base, model })
-    setNote('已留喺呢部手機。')
-  }
-
-  return (
-    <section className="card">
-      <h1>你的 AI</h1>
-      <p className="lead">用你自己常用嘅 AI。鑰匙係 AI 公司畀你嘅一串字母數字，貼落下面，只留喺呢部手機。</p>
-      <p className="hint">冇鑰匙？唔接都用到，答多幾句就得。撳「返去」照樣記得。</p>
-      <div className="chips">
-        {(['google', 'openai', 'deepseek', 'other'] as ParentKind[]).map((item) => (
-          <button key={item} className={kind === item ? 'chip on' : 'chip'} type="button" onClick={() => setKind(item)}>
-            {item === 'google' ? 'Google' : item === 'openai' ? 'ChatGPT' : item === 'deepseek' ? 'DeepSeek' : '其他'}
-          </button>
-        ))}
-      </div>
-      {kind === 'google' && <p className="hint">Google 可以睇這條片。未有鑰匙？去 aistudio.google.com 撳「取得 API 金鑰」，複製，貼落下面。免費。</p>}
-      {kind === 'openai' && <p className="hint">ChatGPT 可以睇這條片。鑰匙去 platform.openai.com 攞，貼落下面。有啲手機瀏覽器可能問唔到——問唔到就照樣用到，答多幾句就得。</p>}
-      {kind === 'deepseek' && <p className="hint">DeepSeek 睇唔到片。鑰匙去 platform.deepseek.com 攞。照樣用到，答多幾句就得。</p>}
-      {kind === 'other' && <p className="hint">填你自己 host 的網址。睇到圖的先讀到這條片。Qwen VL 可以用。</p>}
-      <label className="field">鑰匙
-        <input type="password" autoComplete="off" placeholder="貼上嗰串字母數字" value={key} onChange={(event) => setKey(event.target.value)} />
-      </label>
-      {kind === 'other' && (
-        <>
-          <label className="field">網址
-            <input value={base} placeholder="https://……/v1/chat/completions" onChange={(event) => setBase(event.target.value)} />
-          </label>
-          <label className="field">模型
-            <input value={model} placeholder="Qwen2.5-VL-7B-Instruct" onChange={(event) => setModel(event.target.value)} />
-          </label>
-          <button className="quiet" type="button" onClick={() => setModel('Qwen2.5-VL-7B-Instruct')}>用 Qwen VL</button>
-        </>
-      )}
-      {note && <p className="hint">{note}</p>}
-      <button className="primary wide" type="button" onClick={keep}>留喺呢部手機</button>
-      <button className="quiet wide" type="button" onClick={props.onDone}>返去</button>
-    </section>
   )
 }
 
@@ -981,7 +912,7 @@ function Recorder(props: { childName: string; images: Blob[]; onCancel: () => vo
     <section className={recording ? 'card recording' : 'card'}>
       <h2>{props.childName}</h2>
       <p className="hint">一次可以有多過一個動作。錄完再答。</p>
-      <p className="notice">如果你接咗 AI，畫面會照原樣送去先分析到，入面所有人都會睇到。片嘅副本留喺呢部機。呢個唔係評估。</p>
+      <p className="notice">片只留喺呢部機。呢個唔係評估。</p>
       {error && <p className="error">{error}</p>}
       {!blob && <video className="preview" ref={liveRef} playsInline muted />}
       {blob && <Clip blob={blob} />}
@@ -1102,7 +1033,7 @@ function Ask(props: {
       {props.draft.other && <input type="text" value={props.text} onChange={(event) => props.onText(event.target.value)} placeholder="寫一句" />}
       {(question.many || props.draft.other) && (
         <button className="primary" type="button" onClick={props.onNext} disabled={!ready}>
-          {last ? '去確認' : '下一題'}
+          {last ? '睇返一次' : '下一題'}
         </button>
       )}
       {props.draft.index > 0 && <button className="quiet" type="button" onClick={props.onPrev}>上一題</button>}
