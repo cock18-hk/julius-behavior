@@ -44,8 +44,10 @@ export const COPY = {
     hello: '很高興見到你',
     ask: '而家可以做咩？',
     helpTitle: '我可以幫你',
+    topicsTitle: '亦都可以由呢啲開始',
+    topics: ['關機／停遊戲時爆發？', '轉場好難？'] as const,
     record: '錄低今次',
-    recordHint: '爆發嗰陣錄低，之後答幾句就得。',
+    recordHint: '爆發嗰陣錄低，之後答五條就得。',
     history: '之前記低嘅',
     historyHint: '翻睇舊紀錄，同埋孩子靜咗之後可以跟住做嘅。',
     footer: '片同答案只留喺呢部機。唔代替醫生或治療師。有即時危險，打 999。',
@@ -57,6 +59,8 @@ export const COPY = {
     laterHint: '孩子靜咗之後點做，入「之前記低嘅」睇。',
     savedOnce: '你記低咗。同一句再出現，就寫成爆發點。',
     mixed: '呢幾次各有一句。見到同一句，就寫成爆發點。',
+    affirm: '你即刻記低，已經好叻。',
+    nextAsk: '想再問你一句：平時係事先講定時間，定多數臨時叫停？',
   },
 
   wait: {

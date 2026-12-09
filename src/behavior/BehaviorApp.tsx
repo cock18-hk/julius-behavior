@@ -482,13 +482,27 @@ export default function BehaviorApp() {
           <section className="home-help">
             <p className="kicker">{COPY.home.helpTitle}</p>
             <button className="help-card primary-card" type="button" onClick={beginRecord}>
-              <span className="help-card-title">{COPY.home.record}</span>
-              <span className="help-card-hint">{COPY.home.recordHint}</span>
+              <span className="help-card-copy">
+                <span className="help-card-title">{COPY.home.record}</span>
+                <span className="help-card-hint">{COPY.home.recordHint}</span>
+              </span>
+              <span className="help-card-go" aria-hidden="true">→</span>
             </button>
             <button className="help-card" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>
-              <span className="help-card-title">{COPY.home.history}</span>
-              <span className="help-card-hint">{COPY.home.historyHint}</span>
+              <span className="help-card-copy">
+                <span className="help-card-title">{COPY.home.history}</span>
+                <span className="help-card-hint">{COPY.home.historyHint}</span>
+              </span>
+              <span className="help-card-go" aria-hidden="true">→</span>
             </button>
+          </section>
+          <section className="home-topics">
+            <p className="hint">{COPY.home.topicsTitle}</p>
+            <div className="topic-row">
+              {COPY.home.topics.map((topic) => (
+                <button key={topic} className="topic-pill" type="button" onClick={beginRecord}>{topic}</button>
+              ))}
+            </div>
           </section>
           <p className="hint foot-note">{COPY.home.footer}</p>
         </>
@@ -867,6 +881,7 @@ function PlanCard(props: { home?: boolean; kind: PlanKind; speaks: boolean | nul
       )}
       {!props.home && (
         <>
+          <p className="soothe">{COPY.home.affirm}</p>
           <p className="soothe">{lines[0]}</p>
           <p className="soothe">{lines[1]}</p>
           <CalmPhotos images={props.images} />
@@ -876,6 +891,7 @@ function PlanCard(props: { home?: boolean; kind: PlanKind; speaks: boolean | nul
         <StepPager key={`${help?.label ?? props.kind}-${help?.count ?? 0}`} lines={steps.map((text) => ({ text }))} />
       )}
       {props.speaks === false && <p>用動作或牌子同孩子溝通。</p>}
+      {!props.home && <p className="hint">{COPY.home.nextAsk}</p>}
       {help && help.later.length > 0 && <p className="hint">{COPY.home.laterHint}</p>}
       {!help && props.episodes === 1 && <p className="hint">{COPY.home.savedOnce}</p>}
       {!help && (props.episodes ?? 0) >= 2 && <p className="hint">{COPY.home.mixed}</p>}
@@ -1349,12 +1365,15 @@ function Detail(props: {
   const help = dangerNow ? null : helpFor(props.episodes.map(helpRow), props.speaks)
   return (
     <section className="card">
+      <button className="text-btn back-link" type="button" onClick={props.onBack}>← {props.backLabel}</button>
       <h2>{shownTrigger(episode.antecedent) || '這次'}</h2>
       <p className="hint">{when(episode.created)}</p>
+      <p className="soothe">{COPY.home.affirm}</p>
       {help && help.now.length > 0 && (
         <>
           <p className="kicker">{COPY.detail.now}</p>
           <StepPager key={`${help.label}-${help.count}-now`} lines={help.now.map((text) => ({ text }))} />
+          <p className="hint">{COPY.home.nextAsk}</p>
         </>
       )}
       {!help && episode.nowPlan && (
@@ -1421,15 +1440,17 @@ function History(props: {
         </section>
       )}
       <section>
+        <button className="text-btn back-link" type="button" onClick={props.onBack}>← 返去</button>
         <h2>{COPY.history.title}</h2>
         {props.episodes.length === 0 && <p className="hint">{COPY.history.empty}</p>}
         <ul className="list">
           {props.episodes.map((episode) => (
             <li key={episode.id}>
-              <button className="item" type="button" onClick={() => props.onOpen(episode)}>
-                <span className="when">{when(episode.created)}</span>
+              <button className="item history-item" type="button" onClick={() => props.onOpen(episode)}>
+                <span className="history-tag">{when(episode.created)}</span>
                 <span className="point-snip">{shownTrigger(episode.antecedent) || '再寫前因'}</span>
                 <span className="snip">{episode.behavior || '再寫動作'}</span>
+                <span className="help-card-go" aria-hidden="true">→</span>
               </button>
             </li>
           ))}
