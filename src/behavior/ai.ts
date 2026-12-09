@@ -7,9 +7,9 @@ export function aiAvailable() {
 
 export function parentAiHint() {
   const ai = loadParentAi()
-  if (!ai) return '未接你的 AI。這次用後備題。'
-  if (ai.kind === 'deepseek') return 'DeepSeek 睇不到片。這次用後備題。'
-  if (ai.kind === 'other' && !ai.base) return '未填網址。這次用後備題。'
+  if (!ai) return '未接 AI。照樣用到，問多幾句。'
+  if (ai.kind === 'deepseek') return 'DeepSeek 睇不到片。照樣用到，問多幾句。'
+  if (ai.kind === 'other' && !ai.base) return '未填網址。照樣用到，問多幾句。'
   return ''
 }
 

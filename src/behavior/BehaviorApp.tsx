@@ -607,6 +607,7 @@ function ParentAiForm(props: { onDone: () => void }) {
     <section className="card">
       <h1>你的 AI</h1>
       <p className="lead">用你自己常用的 AI。鑰匙係 AI 公司畀你嘅一串字母數字，貼落下面，只留喺呢部手機。</p>
+      <p className="hint">冇鑰匙？唔接都用到，只係答多幾句。撳「返去」照樣記得。</p>
       <div className="chips">
         {(['google', 'deepseek', 'other'] as ParentKind[]).map((item) => (
           <button key={item} className={kind === item ? 'chip on' : 'chip'} type="button" onClick={() => setKind(item)}>
