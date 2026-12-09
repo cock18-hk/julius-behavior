@@ -55,7 +55,8 @@ export const COPY = {
 
   ask: {
     lead: '想問你幾句，一次一句。',
-    progress: (n: number, total: number) => `第 ${n} 題 · 共 ${total} 題`,
+    progress: (n: number, total: number) => `已完成 ${n - 1} / ${total} 題`,
+    remaining: (n: number) => (n <= 0 ? '' : `仲有 ${n} 題未答。`),
     next: '下一題',
     review: '睇返一次',
     prev: '上一題',

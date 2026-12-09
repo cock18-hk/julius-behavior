@@ -1021,6 +1021,9 @@ function Ask(props: {
     <section className="card">
       {props.draft.index === 0 && <p className="hint">{COPY.ask.lead}</p>}
       <p className="hint">{COPY.ask.progress(props.draft.index + 1, props.draft.questions.length)}</p>
+      {props.draft.questions.length - props.draft.index > 1 && (
+        <p className="hint">{COPY.ask.remaining(props.draft.questions.length - props.draft.index)}</p>
+      )}
       <h2 className="question">{question.ask}</h2>
       {question.many && <p className="hint">可以揀多過一個。</p>}
       {question.slot === 'R' && <p className="hint">{COPY.ask.hintR}</p>}
