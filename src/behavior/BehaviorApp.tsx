@@ -620,7 +620,7 @@ function WaitCalm(props: {
   onBack: () => void
 }) {
   const total = COPY.wait.seconds
-  const [left, setLeft] = useState(total)
+  const [left, setLeft] = useState<number>(total)
   const [line, setLine] = useState(0)
   const [tapNote, setTapNote] = useState('')
   const [photo, setPhoto] = useState(0)
