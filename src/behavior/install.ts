@@ -23,6 +23,12 @@ export function isIos() {
   return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }
 
+export function isIpad() {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent
+  return /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+}
+
 export function canPromptInstall() {
   return Boolean(deferred)
 }

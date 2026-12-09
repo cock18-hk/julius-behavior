@@ -5,10 +5,17 @@ import '../index.css'
 import BehaviorApp from './BehaviorApp.tsx'
 import './behavior.css'
 
-registerSW({
+const updateSW = registerSW({
   immediate: true,
   onNeedRefresh() {
-    window.location.reload()
+    void updateSW(true)
+  },
+  onRegisteredSW(_url, registration) {
+    if (!registration) return
+    void registration.update()
+    window.setInterval(() => {
+      void registration.update()
+    }, 60_000)
   },
 })
 

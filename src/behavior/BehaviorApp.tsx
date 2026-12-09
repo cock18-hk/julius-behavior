@@ -26,7 +26,7 @@ import { partialInterval, ratePerHour } from './measure.ts'
 import { hearCantonese } from './voice.ts'
 import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, outcomeDetail, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, specifyOutcome, specifyTrigger, withPriorCheck, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
 import { COPY } from './copy.ts'
-import { canPromptInstall, isIos, isStandalone, listenInstallReady, promptInstall, watchInstallPrompt } from './install.ts'
+import { canPromptInstall, isIos, isIpad, isStandalone, listenInstallReady, promptInstall, watchInstallPrompt } from './install.ts'
 import { posterFrame, readVideo } from './frames.ts'
 import {
   addChild,
@@ -478,8 +478,8 @@ export default function BehaviorApp() {
           )}
           <div className="dock">
             <button className="primary wide" type="button" onClick={beginRecord}>{COPY.home.record}</button>
+            <InstallHome />
             <button className="quiet wide" type="button" onClick={() => { setConfirmDelete(false); setPhase('history') }}>{COPY.home.history}</button>
-            <InstallHome quiet />
           </div>
           <p className="hint foot-note">{COPY.home.footer}</p>
         </>
@@ -600,16 +600,22 @@ export default function BehaviorApp() {
   )
 }
 
-function InstallHome(props: { quiet?: boolean; prominent?: boolean }) {
+function InstallHome(props: { prominent?: boolean }) {
   const [ready, setReady] = useState(canPromptInstall())
-  const [iosOpen, setIosOpen] = useState(() => isIos() && !isStandalone())
+  const [coach, setCoach] = useState(false)
   const [note, setNote] = useState('')
   const standalone = isStandalone()
+  const ios = isIos()
+  const ipad = isIpad()
 
   useEffect(() => listenInstallReady(() => setReady(canPromptInstall())), [])
 
+  useEffect(() => {
+    if (props.prominent && ios && !isStandalone()) setCoach(true)
+  }, [props.prominent, ios])
+
   if (standalone) {
-    return props.quiet ? null : <p className="hint">{COPY.install.done}</p>
+    return <p className="hint">{COPY.install.done}</p>
   }
 
   async function onInstall() {
@@ -617,35 +623,50 @@ function InstallHome(props: { quiet?: boolean; prominent?: boolean }) {
     if (ready) {
       const ok = await promptInstall()
       setReady(canPromptInstall())
-      if (ok) setNote(COPY.install.done)
+      if (ok) {
+        setNote(COPY.install.done)
+        setCoach(false)
+      }
       return
     }
-    if (isIos()) {
-      setIosOpen(true)
-      return
-    }
-    setIosOpen(false)
-    setNote(COPY.install.fallback)
+    setCoach(true)
+    if (!ios) setNote(COPY.install.fallback)
   }
 
+  const kind = ipad ? 'pad' : ios ? 'phone' : 'android'
+
   return (
-    <div className={['install-home', props.quiet ? 'quiet-install' : '', props.prominent ? 'install-prominent' : ''].filter(Boolean).join(' ')}>
-      <button className={props.quiet ? 'quiet wide' : 'primary wide install-btn'} type="button" onClick={() => void onInstall()}>
-        {COPY.install.button}
-      </button>
-      {!props.quiet && <p className="hint">{ready ? COPY.install.androidHint : isIos() ? COPY.install.iosNote : COPY.install.androidHint}</p>}
-      {(iosOpen || (props.prominent && isIos())) && (
-        <div className="install-steps">
-          <p className="kicker">{COPY.install.iosTitle}</p>
-          <ol>
-            {COPY.install.iosSteps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
+    <>
+      <div className={['install-home', props.prominent ? 'install-prominent' : ''].filter(Boolean).join(' ')}>
+        <button className="primary wide install-btn" type="button" onClick={() => void onInstall()}>
+          {COPY.install.button}
+        </button>
+        {props.prominent && (
+          <p className="hint">{ready ? COPY.install.androidHint : ios ? COPY.install.iosNote : COPY.install.androidHint}</p>
+        )}
+        {note && <p className="hint">{note}</p>}
+      </div>
+      {coach && (
+        <div className={`install-coach ${kind}`} role="dialog" aria-modal="true" aria-label={COPY.install.coachTitle}>
+          <div className="install-coach-arrow" aria-hidden="true">
+            <span className="install-coach-share" />
+            <span className="install-coach-pointer" />
+          </div>
+          <div className="install-coach-card">
+            <p className="kicker">{COPY.install.coachTitle}</p>
+            <ol>
+              <li>{ipad ? COPY.install.iosPadShare : ios ? COPY.install.iosPhoneShare : COPY.install.androidHint}</li>
+              {ios && <li>{COPY.install.iosNext}</li>}
+              {ios && <li>{COPY.install.iosJoin}</li>}
+            </ol>
+            <div className="actions">
+              <button className="primary wide" type="button" onClick={() => setCoach(false)}>{COPY.install.coachDone}</button>
+              <button className="quiet wide" type="button" onClick={() => setCoach(false)}>{COPY.install.coachClose}</button>
+            </div>
+          </div>
         </div>
       )}
-      {note && <p className="hint">{note}</p>}
-    </div>
+    </>
   )
 }
 
