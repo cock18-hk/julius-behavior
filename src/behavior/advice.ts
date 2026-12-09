@@ -1,4 +1,5 @@
 import type { Severity } from './store.ts'
+import { COPY } from './copy.ts'
 
 export const SAFETY =
   '先保安全。有即時危險打 999，再搵識嘅專業人士。人留低，望住孩子。'
@@ -30,20 +31,19 @@ export function showSafety(text: string, severity: Severity | null): boolean {
 }
 
 export function comfortLines(hasImage: boolean): [string, string] {
-  if (hasImage) return ['你在。', '望住這張。']
-  return ['你在孩子旁邊。', '肩膊放低。你留低。']
+  return hasImage ? [...COPY.comfort.withPhoto] : [...COPY.comfort.withoutPhoto]
 }
 
 export function firstRecordLines(): [string, string] {
-  return ['而家錄低今次。', '揸住鏡頭望住佢，就係陪住佢。']
+  return [COPY.firstRecord.title, COPY.firstRecord.support]
 }
 
 export function planLines(kind: PlanKind): string[] {
   if (kind === 'danger') return [SAFETY]
-  if (kind === 'hit') return ['人同硬物先分開，你留低。', '你只講幾個字，語氣平靜。', '等手腳慢下來，再做下一件。']
-  if (kind === 'throw') return ['易碎的先移開，你留低。', '你只講幾個字，語氣平靜。', '等手腳慢下來，再做下一件。']
-  if (kind === 'sense') return ['而家做得到就先減那個聲或觸感。', '可以去靜一點的地方，你留低。', '你只講幾個字。']
-  return ['人同硬物先分開，你留低。', '你只講幾個字，語氣平靜。', '等手腳慢下來，再做下一件。']
+  if (kind === 'hit') return ['身邊嘅硬物先移開，你陪住佢。', '少講兩句，聲線放輕。', '等佢手腳慢返，先再做下一件。']
+  if (kind === 'throw') return ['易爛嘅嘢先移開，你陪住佢。', '少講兩句，聲線放輕。', '等佢手腳慢返，先再做下一件。']
+  if (kind === 'sense') return ['做得到嘅話，先將嗰個聲或者觸感收細。', '可以去靜啲嘅地方，你陪住佢。', '少講兩句。']
+  return ['身邊嘅硬物先移開，你陪住佢。', '少講兩句，聲線放輕。', '等佢手腳慢返，先再做下一件。']
 }
 
 export function planText(kind: PlanKind, speaks: boolean | null, hasImage: boolean): string {
@@ -254,12 +254,12 @@ export function helpFor(rows: HelpRow[], speaks: boolean | null): ParentHelp | n
   const loud = /聲|嘈|電視/.test(found.label)
   const body = /肚餓|瞓|舒服/.test(found.label)
   const asked = /叫孩子/.test(found.label)
-  const now = ['你留低。只講幾個字，語氣平靜。']
+  const now = ['你陪住佢。只講幾個字，語氣平靜。']
   if (gotBack) now.push(`${gotBack}留到孩子手腳慢下來，你先再決定。`)
   else if (taken) now.push(`${taken}留到孩子手腳慢下來，你先再決定。`)
   else if (skipped) now.push(`${skipped}留到孩子手腳慢下來，你先再講。`)
   else if (loud) now.push(thing === '電視' ? '而家先把電視關細。' : '而家先把那個聲關細。')
-  else if (body) now.push('你留低陪住。下一件等孩子手腳慢下來再做。')
+  else if (body) now.push('你陪住佢。下一件等佢手腳慢返先做。')
   else if (asked) now.push('新的要求等孩子手腳慢下來再講。')
   now.push('等孩子手腳慢下來。新做法留到平靜時再教。')
   const task = taskPhrase(found.label)
@@ -406,8 +406,8 @@ function homeworkCopy(object: string): SceneCopy {
     return {
       nowSay: '你先指一指他手上或眼前那一件。只講那一件的名。',
       nowShow: '你指一指他手上或眼前那一件。',
-      nowNext: '然後只講「收起，開始做功課」。等他收起，桌上只留這一題。他做這一題，你留低。',
-      nowLast: '他未收起，你再指一指那一件，再講一次「收起，開始做功課」。你留低。',
+      nowNext: '然後只講「收起，開始做功課」。等他收起，桌上只留這一題。他做這一題，你陪住佢。',
+      nowLast: '他未收起，你再指一指那一件，再講一次「收起，開始做功課」。你陪住佢。',
       once: '他開始做了，你講「你開始做功課了」。今次先記低是哪一件。同一句再出現，做功課之前他先收起那一件。',
       ahead: '下次做功課之前，他先收起上次那一件。位子固定、安靜，桌上只留要用的。每次 3 題，做完休息一下。',
       teach: '孩子平靜時，練一次：他先收起那一件，坐到那個位子，開始第一題。你在旁邊。',
@@ -418,9 +418,9 @@ function homeworkCopy(object: string): SceneCopy {
   return {
     nowSay: `你指一指${object}。只講「${away}，開始做功課」。`,
     nowShow: `你指一指${object}，再指一指這一題。`,
-    nowNext: `等他${away}。然後桌上只留這一題。他做這一題，你留低。`,
-    nowLast: `他未${away}，你再指一指${object}，再講一次「${away}，開始做功課」。你留低。`,
-    nowLastShow: `他未開始，你再指一指${object}，再指一指這一題。你留低。`,
+    nowNext: `等他${away}。然後桌上只留這一題。他做這一題，你陪住佢。`,
+    nowLast: `他未${away}，你再指一指${object}，再講一次「${away}，開始做功課」。你陪住佢。`,
+    nowLastShow: `他未開始，你再指一指${object}，再指一指這一題。你陪住佢。`,
     once: `他開始做了，你講「你開始做功課了」。今次先記低是${object}。同一句再出現，做功課之前他先${away}。`,
     ahead: `下次做功課之前，他先${away}。你只講「${away}，開始做功課」。位子固定、安靜，桌上只留要用的。每次 3 題，做完休息一下。`,
     teach: `孩子平靜時，練一次：他自己${away}，坐到那個位子，開始第一題。你在旁邊。`,
@@ -431,11 +431,11 @@ function homeworkCopy(object: string): SceneCopy {
 
 const SCENES: Record<Exclude<SceneId, 'homework'>, SceneCopy> = {
   gameOff: {
-    nowSay: '你把 5 分鐘沙漏放在螢幕旁邊，轉起。你留低。只講「沙漏完，存檔，然後停」。',
+    nowSay: '你把 5 分鐘沙漏放在螢幕旁邊，轉起。你陪住佢。只講「沙漏完，存檔，然後停」。',
     nowShow: '你把 5 分鐘沙漏放在螢幕旁邊，轉起。你指一指沙漏，再指一指存檔。',
     nowNext: '沙流完，等他存檔、關機。你留在旁邊。平板等他手放下，你先再決定。',
-    nowLast: '他未停，你指一指沙漏，再講一次「沙漏完，存檔，然後停」。你留低。',
-    nowLastShow: '他未停，你指一指沙漏，再指一指存檔。你留低。',
+    nowLast: '他未停，你指一指沙漏，再講一次「沙漏完，存檔，然後停」。你陪住佢。',
+    nowLastShow: '他未停，你指一指沙漏，再指一指存檔。你陪住佢。',
     once: '沙流完，他關了，你講「你存好了」。今次先記低他打到哪裡。同一句再出現，開機前沙漏就放在螢幕旁。',
     ahead: '開機前，5 分鐘沙漏放在螢幕旁邊，由他轉起。講明沙流完就存檔、關機。關機後第一件是他肯做的。沙還剩一截，你行到旁邊，指著沙漏講「沙漏完，存檔，然後停」。',
     teach: '孩子平靜時，沙漏放在螢幕旁，由他轉一次。沙流完，他自己存檔、關機、把平板放在講好的地方。你在旁邊。',
@@ -466,8 +466,8 @@ const SCENES: Record<Exclude<SceneId, 'homework'>, SceneCopy> = {
     nowSay: '你行到旁邊。只講「看完這一節就停」。',
     nowShow: '你行到旁邊。指一指畫面，再指一指停。',
     nowNext: '等這一節播完。遙控留到孩子手腳慢下來，你先再決定。',
-    nowLast: '這一節未完，你再講一次「看完這一節就停」。你留低。',
-    nowLastShow: '這一節未完，你再指一指畫面，再指一指停。你留低。',
+    nowLast: '這一節未完，你再講一次「看完這一節就停」。你陪住佢。',
+    nowLastShow: '這一節未完，你再指一指畫面，再指一指停。你陪住佢。',
     once: '停了，你講「你停好了」。今次先記低看到哪一節。同一句再出現，先寫低看到哪裡停。',
     ahead: '開播前，你和孩子寫低看到哪一集或哪一節。結束前約 5 分鐘，你行到旁邊講「還有 5 分鐘，看完這一節就停」，並講停了之後第一件是什麼。',
     teach: '孩子平靜時，和他練一次自己按停，把遙控放在講好的地方。',
@@ -615,7 +615,7 @@ const SCENES: Record<Exclude<SceneId, 'homework'>, SceneCopy> = {
     after: '離開人潮，你講「你出來了」。語氣平靜、簡短。',
   },
   body: {
-    nowSay: '你留低。先給水，或者讓孩子坐低。只講「先休息」。',
+    nowSay: '你陪住佢。先給水，或者讓孩子坐低。只講「先休息」。',
     nowShow: '你把水放到他看到的地方，或者指一指椅子。',
     nowNext: '下一件等他吃過、喝過或休息過。',
     once: '他休息過，你講「你休息過了」。今次先記低是餓、渴、熱、濕衫還是睡眠。同一句再出現，先在開始前處理這一件。',
@@ -647,15 +647,15 @@ function screenAlreadyOff(label: string): boolean {
 
 function screenOffDone(): SceneCopy {
   return {
-    nowSay: '電視保持關掉。你留低。不再講「關電視」。',
-    nowShow: '你留低。',
+    nowSay: '電視保持關掉。你陪住佢。不再講「關電視」。',
+    nowShow: '你陪住佢。',
     nowNext: '等手腳慢下來。',
-    nowLast: '他未慢下來，你留低。',
+    nowLast: '他未慢下來，你陪住佢。',
     once: '他慢下來，你講「你慢下來了」。今次先記低是關了電視。同一句再出現，關之前先講「看完這一節就停」。',
     ahead: '下次關之前，先講「看完這一節就停」。這一節完了才關，並講關了之後第一件是什麼。',
     teach: '孩子平靜時，和他練一次：看完這一節，他自己按停。',
     teachShow: '孩子平靜時，練一次他自己按停。',
-    after: '他慢下來，你留低。下次幾點可以再看，等他平靜再講。語氣平靜、簡短。',
+    after: '他慢下來，你陪住佢。下次幾點可以再看，等他平靜再講。語氣平靜、簡短。',
   }
 }
 
@@ -759,7 +759,7 @@ function aheadStep(label: string, task: string, thing: string): string {
 }
 
 function insteadStep(label: string, speaks: boolean | null, skipped: string, object: string): string {
-  const calm = '一看到先兆，你帶孩子去一個靜的地方，你留低，或者飲啖水。'
+  const calm = '一見到先兆，你帶佢去靜啲嘅地方，陪住佢，或者飲啖水。'
   if (speaks === false) {
     if (skipped || /功課|叫孩子做/.test(label)) return `孩子平靜時，教一個牌子：「我需要幫忙」或者「我需要休息」。${calm}`
     return `孩子平靜時，教一個動作表示想要${object}，做到你先給。${calm}`

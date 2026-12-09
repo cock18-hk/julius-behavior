@@ -1,0 +1,85 @@
+/** 家長見到嘅固定句子。改用字只改呢度，畫面同驗收清單跟住。 */
+
+export const COPY = {
+  brand: '爆發紀錄',
+
+  welcome: {
+    kicker: '很高興見到你',
+    title: '由一次小小嘅紀錄開始',
+    lead: '孩子爆發嗰陣，幫你錄低、答幾句。同一句再出現，一起搵出可以跟住做嘅做法。',
+    privacy: '片同答案只留喺呢部機。唔診斷，亦唔代替醫生或治療師。',
+    install: '想下次快啲開，可用瀏覽器「加到主畫面」。之後喺部機打開，離線都用到。',
+    start: '開始',
+  },
+
+  comfort: {
+    withPhoto: ['你喺度。', '慢慢望住呢張。'] as [string, string],
+    withoutPhoto: ['你喺孩子身邊。', '肩膊放鬆啲。你陪住佢。'] as [string, string],
+  },
+
+  firstRecord: {
+    title: '準備好就錄低今次。',
+    support: '慢慢嚟，錄完再答。',
+  },
+
+  home: {
+    record: '錄低今次',
+    history: '之前記低嘅',
+    footer: '片同答案只留喺呢部機。唔代替醫生或治療師。有即時危險，打 999。',
+    profile: '孩子資料',
+    firstLabel: '今次呢一句',
+    triggerLabel: '爆發點',
+    againHint: '再出現一次，就寫成爆發點。',
+    countHint: (n: number) => `已經 ${n} 次。`,
+    laterHint: '孩子靜咗之後點做，入「之前記低嘅」睇。',
+    savedOnce: '今次記咗。同一句再出現，就寫成爆發點。',
+    mixed: '呢幾次各有一句。見到同一句，就寫成爆發點。',
+  },
+
+  wait: {
+    ready: '準備好就開始答。唔急。',
+    startAsk: '開始答',
+    back: '返去',
+  },
+
+  record: {
+    hint: '一次可以有多過一個動作。錄完再答。',
+    notice: '片只留喺呢部機。呢個唔係評估。',
+    openCam: '開鏡頭',
+    stop: '停',
+    pick: '揀已有嘅片',
+    use: '用呢條片',
+    redo: '再錄',
+    camFail: '開唔到鏡頭。可以揀手機入面已有嘅片。',
+  },
+
+  ask: {
+    next: '下一題',
+    review: '睇返一次',
+    prev: '上一題',
+    other: '其他',
+    speak: '講一句',
+    hearing: '聽緊',
+    showClip: '睇呢條片',
+    hideClip: '收起片',
+    cancel: '唔儲存',
+  },
+
+  review: {
+    title: '睇返一次',
+    hint: '對住條片睇一次。唔啱先改。寫「可留空」嘅，唔記得就留空。',
+    save: '儲存',
+    cancel: '唔儲存',
+  },
+
+  history: {
+    title: '之前記低嘅',
+    empty: '未有紀錄。',
+    afterCalm: '孩子靜咗之後',
+    duringHint: '爆發緊嗰陣，先做主頁嗰句。',
+  },
+
+  detail: {
+    now: '而家可以咁做',
+  },
+} as const
