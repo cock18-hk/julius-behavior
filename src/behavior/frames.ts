@@ -1,5 +1,3 @@
-import { blurOtherFaces } from './blur.ts'
-
 const PER_MINUTE = 8
 const SAMPLE_GAP = 0.4
 const STILL = 6
@@ -80,7 +78,7 @@ function motionBetween(prev: Uint8Array, next: Uint8Array): number {
   return count === 0 ? 0 : sum / count
 }
 
-export async function readVideo(blob: Blob): Promise<{ duration: number | null; frames: string[]; blurOk: boolean }> {
+export async function readVideo(blob: Blob): Promise<{ duration: number | null; frames: string[] }> {
   const url = URL.createObjectURL(blob)
   const video = document.createElement('video')
   video.src = url
@@ -103,7 +101,7 @@ export async function readVideo(blob: Blob): Promise<{ duration: number | null; 
     scan.width = 48
     scan.height = Math.max(1, Math.round(48 * ratio))
     const scanCtx = scan.getContext('2d', { willReadFrequently: true })
-    if (!pictureCtx || !scanCtx || duration == null || duration <= 0) return { duration, frames: [], blurOk: true }
+    if (!pictureCtx || !scanCtx || duration == null || duration <= 0) return { duration, frames: [] }
 
     const times = sampleTimes(duration)
     const samples: Uint8Array[] = []
@@ -115,14 +113,12 @@ export async function readVideo(blob: Blob): Promise<{ duration: number | null; 
     const motion = samples.map((sample, index) => (index === 0 ? 0 : motionBetween(samples[index - 1], sample)))
     const picked = chooseIndexes(times, motion, duration)
     const frames: string[] = []
-    let blurOk = true
     for (const index of picked) {
       await seek(video, times[index])
       pictureCtx.drawImage(video, 0, 0, picture.width, picture.height)
-      if (!(await blurOtherFaces(picture))) blurOk = false
       frames.push(picture.toDataURL('image/jpeg', 0.62))
     }
-    return { duration, frames, blurOk }
+    return { duration, frames }
   } finally {
     URL.revokeObjectURL(url)
     video.src = ''
@@ -151,7 +147,6 @@ export async function posterFrame(blob: Blob): Promise<string | null> {
     if (!ctx) return null
     await seek(video, Math.min(0.4, Math.max(video.duration / 2, 0)))
     ctx.drawImage(video, 0, 0, width, height)
-    if (!(await blurOtherFaces(picture))) return null
     return picture.toDataURL('image/jpeg', 0.62)
   } catch {
     return null

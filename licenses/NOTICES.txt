@@ -1,6 +1,5 @@
 ﻿行為 APP 用到的開源，只限 MIT 和 Apache 2.0。
 
-@mediapipe/tasks-vision  Apache-2.0  蒙起旁邊其他人的面。全文 licenses/mediapipe-Apache-2.0.txt
 @xenova/transformers    Apache-2.0  語音轉文字。全文 licenses/transformers-Apache-2.0.txt
 OpenAI Whisper 模型     MIT         講一句時由瀏覽器下載 Xenova/whisper-small。
 Qwen2.5-VL              Apache-2.0  家長自己 host，在「你的 AI」填網址。不把模型放進這個專案。

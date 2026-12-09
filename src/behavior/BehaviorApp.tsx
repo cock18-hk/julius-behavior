@@ -189,13 +189,6 @@ export default function BehaviorApp() {
       const read = await readVideo(video)
       videoSec = read.duration
       if (aiAvailable() && read.frames.length > 0) {
-        if (!read.blurOk) {
-          if (live.current !== token) return
-          setAnalyzing(false)
-          setPhase('record')
-          setError('蒙面開唔到。未蒙起嘅畫面唔會送出。檢查網絡，再試一次。')
-          return
-        }
         const reference = await previousFace(episodes, childId)
         seen = await seeFrames(read.frames, reference)
       }
@@ -946,7 +939,7 @@ function Recorder(props: { childName: string; onCancel: () => void; onDone: (vid
     <section className={recording ? 'card recording' : 'card'}>
       <h2>{props.childName}</h2>
       <p className="hint">一次可以有多過一個動作。錄完再答。</p>
-      <p className="notice">畫面會送出呢部機先分析到。旁邊其他人的面會先蒙起。孩子的面留下。片的副本留喺呢部機。呢個唔係評估。</p>
+      <p className="notice">畫面會照原樣送去你接嘅 AI 先分析到，入面所有人都會睇到。片的副本留喺呢部機。呢個唔係評估。</p>
       {error && <p className="error">{error}</p>}
       {!blob && <video className="preview" ref={liveRef} playsInline muted />}
       {blob && <Clip blob={blob} />}
