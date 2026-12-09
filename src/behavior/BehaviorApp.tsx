@@ -444,10 +444,12 @@ export default function BehaviorApp() {
           <button className="text-btn" type="button" onClick={() => openProfile(child, 'now')}>{COPY.home.profile}</button>
         )}
       </header>
-      {(phase === 'now' || phase === 'history') && children.length > 1 && (
-        <div className="chips">
+      {(phase === 'now' || phase === 'history') && children.length > 0 && (
+        <div className="chips child-chips">
           {children.map((row) => (
-            <button key={row.id} className={row.id === childId ? 'chip on' : 'chip'} type="button" onClick={() => setChildId(row.id)}>{row.name}</button>
+            <button key={row.id} className={row.id === childId ? 'chip on' : 'chip'} type="button" onClick={() => setChildId(row.id)}>
+              {row.name}{ageFrom(row.basics) ? ` · ${ageFrom(row.basics)}歲` : ''}
+            </button>
           ))}
         </div>
       )}
@@ -512,10 +514,20 @@ export default function BehaviorApp() {
         <Profile
           key={profileKey}
           child={profileChild}
+          episodes={profileChild ? episodes : []}
           after={profileAfter}
           onCancel={backToNow}
           onSave={(input) => void saveProfile(input)}
           onAnother={() => openProfile(null, 'now')}
+          onOpenEpisode={(episode) => {
+            setSaved(episode)
+            setConfirmDelete(false)
+            setPhase('detail')
+          }}
+          onHistory={() => {
+            setConfirmDelete(false)
+            setPhase('history')
+          }}
         />
       )}
 
@@ -996,17 +1008,29 @@ function ChoiceField(props: { label: string; options: string[]; value: string; o
 
 function Profile(props: {
   child: Child | null
+  episodes: Episode[]
   after: 'now' | 'record'
   onCancel: () => void
   onSave: (input: ProfileDraft) => void
   onAnother: () => void
+  onOpenEpisode: (episode: Episode) => void
+  onHistory: () => void
 }) {
+  const [tab, setTab] = useState<'basics' | 'memory'>(props.child ? 'memory' : 'basics')
   const [name, setName] = useState(props.child?.name ?? '')
   const [age, setAge] = useState(ageFrom(props.child?.basics ?? ''))
   const [concerns, setConcerns] = useState(() => (props.child?.concerns ?? '').split('、').map((item) => SUSPECT_ALIASES[item.trim()] ?? item.trim()).filter(Boolean).join('、'))
   const [family, setFamily] = useState(props.child?.family ?? '')
   const [calmImages, setCalmImages] = useState<Blob[]>(() => calmBlobs(props.child))
   const [imageError, setImageError] = useState('')
+  const recent = useMemo(
+    () => [...props.episodes].sort((a, b) => b.created - a.created).slice(0, 5),
+    [props.episodes],
+  )
+  const help = useMemo(
+    () => (props.episodes.length ? helpFor(props.episodes.map(helpRow), props.child?.speaks ?? null) : null),
+    [props.episodes, props.child?.speaks],
+  )
 
   async function onFiles(files: FileList | null) {
     if (!files?.length) return
@@ -1028,55 +1052,105 @@ function Profile(props: {
   }
 
   return (
-    <section className="card">
+    <section className="card profile-card">
       <button className="text-btn back-link" type="button" onClick={props.onCancel}>← 返去</button>
-      <h2>{props.child ? '孩子資料' : '先寫個名'}</h2>
-      <label className="field">
-        <span>孩子叫什麼？花名都得。</span>
-        <input type="text" value={name} onChange={(event) => setName(event.target.value)} />
-      </label>
-      <label className="field">
-        <span>孩子幾歲？</span>
-        <input inputMode="numeric" value={age} onChange={(event) => setAge(event.target.value.replace(/\D/g, '').slice(0, 2))} />
-      </label>
-      <ChoiceField wide label="目前懷疑哪一種？" options={SUSPECT_OPTIONS} value={concerns} onChange={setConcerns} />
-      <ChoiceField label="家裡有誰？" options={FAMILY_OPTIONS} value={family} onChange={setFamily} />
-      <div className="field">
-        <span>上載令你安心嘅相片。最多四張。可以不放。</span>
-        {calmImages.map((blob, index) => (
-          <div className="calm-pick" key={`${blob.size}-${index}`}>
-            <Photo blob={blob} alt="令你冷靜的相片" />
-            <button className="quiet" type="button" onClick={() => setCalmImages((prev) => prev.filter((_, item) => item !== index))}>唔要這張</button>
-          </div>
-        ))}
-        {imageError && <p className="error">{imageError}</p>}
-        {calmImages.length < 4 && (
-          <label className="file-btn">
-            上載
-            <input type="file" accept="image/*" multiple onChange={(event) => { void onFiles(event.target.files); event.target.value = '' }} />
+      <h2>{props.child ? COPY.home.profile : '先寫個名'}</h2>
+      {props.child && (
+        <div className="profile-tabs" role="tablist">
+          <button className={tab === 'memory' ? 'chip on' : 'chip'} type="button" role="tab" aria-selected={tab === 'memory'} onClick={() => setTab('memory')}>{COPY.home.profileMemory}</button>
+          <button className={tab === 'basics' ? 'chip on' : 'chip'} type="button" role="tab" aria-selected={tab === 'basics'} onClick={() => setTab('basics')}>{COPY.home.profileBasics}</button>
+        </div>
+      )}
+
+      {(!props.child || tab === 'basics') && (
+        <>
+          <p className="kicker">{COPY.home.profileBasics}</p>
+          <label className="field">
+            <span>孩子叫什麼？花名都得。</span>
+            <input type="text" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
-        )}
-      </div>
-      <button
-        className="primary"
-        type="button"
-        disabled={!name.trim()}
-        onClick={() => props.onSave({
-          id: props.child?.id ?? null,
-          name,
-          basics: age.trim() ? `${age.trim()}歲` : (props.child?.basics ?? ''),
-          family,
-          relation: props.child?.relation ?? '',
-          unusual: props.child?.unusual ?? '',
-          concerns,
-          speaks: props.child?.speaks ?? null,
-          calmImages,
-        })}
-      >
-        {props.after === 'record' ? '儲存，去錄' : '儲存'}
-      </button>
-      {props.child && <button className="quiet" type="button" onClick={props.onAnother}>加另一個孩子</button>}
-      <button className="quiet" type="button" onClick={props.onCancel}>返去</button>
+          <label className="field">
+            <span>孩子幾歲？</span>
+            <input inputMode="numeric" value={age} onChange={(event) => setAge(event.target.value.replace(/\D/g, '').slice(0, 2))} />
+          </label>
+          <ChoiceField wide label="目前懷疑哪一種？" options={SUSPECT_OPTIONS} value={concerns} onChange={setConcerns} />
+          <ChoiceField label="家裡有誰？" options={FAMILY_OPTIONS} value={family} onChange={setFamily} />
+          <div className="field">
+            <span>上載令你安心嘅相片。最多四張。可以不放。</span>
+            {calmImages.map((blob, index) => (
+              <div className="calm-pick" key={`${blob.size}-${index}`}>
+                <Photo blob={blob} alt="令你冷靜的相片" />
+                <button className="quiet" type="button" onClick={() => setCalmImages((prev) => prev.filter((_, item) => item !== index))}>唔要這張</button>
+              </div>
+            ))}
+            {imageError && <p className="error">{imageError}</p>}
+            {calmImages.length < 4 && (
+              <label className="file-btn">
+                上載
+                <input type="file" accept="image/*" multiple onChange={(event) => { void onFiles(event.target.files); event.target.value = '' }} />
+              </label>
+            )}
+          </div>
+          <button
+            className="primary wide"
+            type="button"
+            disabled={!name.trim()}
+            onClick={() => props.onSave({
+              id: props.child?.id ?? null,
+              name,
+              basics: age.trim() ? `${age.trim()}歲` : (props.child?.basics ?? ''),
+              family,
+              relation: props.child?.relation ?? '',
+              unusual: props.child?.unusual ?? '',
+              concerns,
+              speaks: props.child?.speaks ?? null,
+              calmImages,
+            })}
+          >
+            {props.after === 'record' ? '儲存，去錄' : '儲存'}
+          </button>
+        </>
+      )}
+
+      {props.child && tab === 'memory' && (
+        <div className="profile-memory">
+          <p className="kicker">{COPY.home.profileMemory}</p>
+          <p className="soft-notice">{COPY.home.profileMemoryLead}</p>
+          <p className="soothe">{COPY.home.profileCount(props.episodes.length)}</p>
+          <div className="memory-block">
+            <p className="kicker">{COPY.home.profileTrigger}</p>
+            {help ? (
+              <>
+                <p className="point-snip">「{shownTrigger(help.label)}」</p>
+                <p className="hint">{COPY.home.countHint(help.count)}</p>
+              </>
+            ) : (
+              <p className="hint">{COPY.home.profileNoTrigger}</p>
+            )}
+          </div>
+          <div className="memory-block">
+            <p className="kicker">{COPY.home.profileRecent}</p>
+            {recent.length === 0 && <p className="hint">{COPY.history.empty}</p>}
+            <ul className="list">
+              {recent.map((episode) => (
+                <li key={episode.id}>
+                  <button className="item history-item" type="button" onClick={() => props.onOpenEpisode(episode)}>
+                    <span className="history-tag">{when(episode.created)}</span>
+                    <span className="point-snip">{shownTrigger(episode.antecedent) || '再寫前因'}</span>
+                    <span className="snip">{episode.behavior || '再寫動作'}</span>
+                    <span className="help-card-go" aria-hidden="true">→</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <button className="quiet wide" type="button" onClick={props.onHistory}>{COPY.home.profileOpenAll}</button>
+          <button className="quiet wide" type="button" onClick={() => setTab('basics')}>{COPY.home.profileBasics}</button>
+        </div>
+      )}
+
+      {props.child && <button className="quiet wide" type="button" onClick={props.onAnother}>{COPY.home.profileAdd}</button>}
+      <button className="quiet wide" type="button" onClick={props.onCancel}>返去</button>
     </section>
   )
 }

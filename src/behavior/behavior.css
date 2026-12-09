@@ -53,6 +53,24 @@ button.chip.on { background: var(--calm); color: #fff; border-color: var(--calm)
   padding: 18px 0 calc(10px + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, var(--bg) 28%);
 }
+.child-chips {
+  margin-top: 2px;
+}
+.profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.profile-memory,
+.memory-block {
+  display: grid;
+  gap: 10px;
+}
+.memory-block {
+  padding: 14px 14px;
+  background: var(--calm-bg);
+  border-radius: 16px;
+}
 .home-hello {
   display: grid;
   gap: 4px;
