@@ -56,7 +56,7 @@ export function planText(kind: PlanKind, speaks: boolean | null, hasImage: boole
 
 export function urgentKind(text: string, danger = false): PlanKind {
   if (danger || looksDangerous(text)) return 'danger'
-  const cleaned = text.replace(/打開|打扮|沒有聲|冇聲|無聲/g, '')
+  const cleaned = text.replace(/打開|打扮|打機|沒有聲|冇聲|無聲/g, '')
   if (/打|推|撞/.test(cleaned)) return 'hit'
   if (/掉|摔|掟|拋/.test(cleaned)) return 'throw'
   if (/聲|掩耳|摀耳|觸|嘈/.test(cleaned)) return 'sense'
@@ -181,7 +181,38 @@ export type HelpRow = {
   activity?: string
   place?: string
   people?: string
+  body?: string
   observation?: string
+}
+
+const SKIP_STIMULUS = new Set(['冇，唔係某一個人', '平常'])
+
+export type Stimulus = { slot: '事' | '人' | '地' | '身體'; label: string; count: number; body?: string }
+
+function repeatedValue(values: string[]): { label: string; count: number } | null {
+  const found = findRepeatedTrigger(values.map((item) => item.trim()).filter((item) => item && !SKIP_STIMULUS.has(item)))
+  return found.found ? { label: found.label, count: found.count } : null
+}
+
+export function stimulusOf(rows: HelpRow[]): Stimulus | null {
+  const event = repeatedValue(rows.map((row) => row.antecedent))
+  const person = repeatedValue(rows.flatMap((row) => (row.people ?? '').split(/、|，/).map((item) => item.trim())))
+  const place = repeatedValue(rows.map((row) => row.place ?? ''))
+  const body = repeatedValue(rows.map((row) => row.body ?? ''))
+  if (event) return { slot: '事', label: event.label, count: event.count, body: body?.label }
+  if (person) return { slot: '人', label: person.label, count: person.count, body: body?.label }
+  if (place) return { slot: '地', label: place.label, count: place.count, body: body?.label }
+  if (body) return { slot: '身體', label: body.label, count: body.count }
+  return null
+}
+
+export function stimulusLine(rows: HelpRow[]): string {
+  if (rows.length < 2) return ''
+  const hit = stimulusOf(rows)
+  if (!hit) return '這幾次事、人、地、身體都未見到同一樣。再見到同一樣，就寫成爆發點。'
+  const name = hit.slot === '事' ? shownTrigger(hit.label) : hit.label
+  const extra = hit.body && hit.slot !== '身體' ? `身體同時係「${hit.body}」。` : ''
+  return `爆發點是「${name}」。${extra}`
 }
 
 export type LaterStep = { title: string; text: string }
@@ -218,9 +249,54 @@ function taskPhrase(label: string): string {
   return '下一件'
 }
 
+function withBody(help: ParentHelp, body?: string): ParentHelp {
+  if (!body || help.now[0] === SAFETY) return help
+  return { ...help, now: [`先處理「${body}」。你陪住佢，先給水或者坐低。`, ...help.now].slice(0, 3) }
+}
+
+function planForStimulus(hit: Stimulus, speaks: boolean | null): ParentHelp {
+  if (hit.slot === '身體') {
+    const plan = categoryPlan('body', speaks, true)
+    return { label: hit.label, count: hit.count, now: plan.now, later: plan.later }
+  }
+  if (hit.slot === '地') {
+    const scene = sceneId(hit.label, '', hit.label, '')
+    if (scene) {
+      const plan = scenePlan(scene, speaks, true, '', hit.label)
+      return withBody({ label: hit.label, count: hit.count, now: plan.now, later: plan.later }, hit.body)
+    }
+  }
+  const who = hit.label
+  const copy: SceneCopy = hit.slot === '人'
+    ? {
+        nowSay: '你陪住佢。只講幾個字，語氣平靜。',
+        nowShow: '你陪住佢。',
+        nowNext: '等佢手腳慢返，先再做下一件。',
+        once: `今次先記低係「${who}」。同一個人再出現，先講會見到邊個。`,
+        ahead: `下次見到「${who}」之前，你行到孩子面前，先講會見到邊個。`,
+        teach: '孩子平靜時，練一句「我想走開」。',
+        teachShow: '孩子平靜時，練一次指一指門口，或者指你。',
+        after: '佢手腳慢返，你講「你慢下來了」。語氣平靜、簡短。',
+      }
+    : {
+        nowSay: '你陪住佢，行去靜一點的一邊。',
+        nowShow: '你指一指靜的一邊。',
+        nowNext: '等佢手腳慢返，先再做下一件。',
+        once: `今次先記低係「${who}」。同一個地方再出現，先講會喺度做咩。`,
+        ahead: `下次去「${who}」之前，先講會喺度做咩、做完去邊。`,
+        teach: '孩子平靜時，練一句「我想離開」。',
+        teachShow: '孩子平靜時，練一次指一指出口。',
+        after: '離開之後，你講「你離開那裡了」。語氣平靜、簡短。',
+      }
+  const plan = packPlan(copy, speaks, true)
+  return withBody({ label: hit.label, count: hit.count, now: plan.now, later: plan.later }, hit.body)
+}
+
 export function helpFor(rows: HelpRow[], speaks: boolean | null): ParentHelp | null {
-  const found = findRepeatedTrigger(rows.map((row) => row.antecedent))
-  if (!found.found) return firstScene(rows, speaks)
+  const hit = stimulusOf(rows)
+  if (!hit) return firstScene(rows, speaks)
+  if (hit.slot !== '事') return planForStimulus(hit, speaks)
+  const found = { label: hit.label, count: hit.count }
   const key = triggerKey(found.label)
   const matched = rows.filter((row) => triggerKey(row.antecedent) === key)
   const outcome = mostCommon(matched.map((row) => row.outcome))
@@ -240,12 +316,12 @@ export function helpFor(rows: HelpRow[], speaks: boolean | null): ParentHelp | n
   const scene = sceneId(found.label, activity, place, extra)
   if (scene) {
     const plan = scenePlan(scene, speaks, true, objectIn(matched), found.label)
-    return { label: found.label, count: found.count, now: plan.now, later: plan.later }
+    return withBody({ label: found.label, count: found.count, now: plan.now, later: plan.later }, hit.body)
   }
   const category = categoryId(found.label, activity, place, extra)
   if (category) {
     const plan = categoryPlan(category, speaks, true)
-    return { label: found.label, count: found.count, now: plan.now, later: plan.later }
+    return withBody({ label: found.label, count: found.count, now: plan.now, later: plan.later }, hit.body)
   }
   const thing = namedIn(found.label) || namedIn(outcome) || namedIn(blob)
   const gotBack = /攞返/.test(outcome) ? namedIn(outcome) : ''
@@ -267,7 +343,7 @@ export function helpFor(rows: HelpRow[], speaks: boolean | null): ParentHelp | n
   const ahead = aheadStep(found.label, task, thing)
   const instead = insteadStep(found.label, speaks, skipped, object)
   const after = afterStep(gotBack, skipped)
-  return {
+  return withBody({
     label: found.label,
     count: found.count,
     now: now.slice(0, 3),
@@ -276,7 +352,7 @@ export function helpFor(rows: HelpRow[], speaks: boolean | null): ParentHelp | n
       { title: '平靜時教另一個做法', text: instead },
       { title: '你事後怎樣做', text: after },
     ],
-  }
+  }, hit.body)
 }
 
 type SceneId =

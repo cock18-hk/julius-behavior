@@ -11,7 +11,7 @@ import {
   planLines,
   planText,
   SAFETY,
-  sameTriggerLine,
+  stimulusLine,
   shownTrigger,
   severityChangeLine,
   severityLabel,
@@ -23,11 +23,14 @@ import {
   type PlanKind,
 } from './advice.ts'
 import { partialInterval, ratePerHour } from './measure.ts'
-import { hearCantonese } from './voice.ts'
-import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, outcomeDetail, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, specifyOutcome, specifyTrigger, withPriorCheck, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
-import { COPY } from './copy.ts'
+import { hearCantonese, openMic, type Mic } from './voice.ts'
+import { readTelling } from './telling.ts'
+import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, outcomeDetail, placeDetail, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, specifyOutcome, specifyTrigger, withPriorCheck, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
+import { COPY, spoken } from './copy.ts'
 import { canPromptInstall, dismissInstall, installDismissed, isIos, isIpad, isStandalone, listenInstallReady, promptInstall, watchInstallPrompt } from './install.ts'
 import { posterFrame, readVideo } from './frames.ts'
+import { readLocalPicture } from './localPicture.ts'
+import { downloadPicturePack, picturePackReady } from './picturePack.ts'
 import {
   addChild,
   calmBlobs,
@@ -58,9 +61,10 @@ type Draft = {
   severity: Severity | ''
   hurt: string
   watchMin: string
+  spoken: string
 }
 
-type Phase = 'boot' | 'welcome' | 'now' | 'profile' | 'record' | 'wait' | 'retry' | 'plan' | 'ask' | 'review' | 'saved' | 'detail' | 'history'
+type Phase = 'boot' | 'welcome' | 'now' | 'profile' | 'record' | 'wait' | 'retry' | 'plan' | 'tell' | 'ask' | 'review' | 'saved' | 'detail' | 'history'
 type Resume = 'ask' | 'review' | 'save'
 
 type ProfileDraft = {
@@ -196,6 +200,9 @@ export default function BehaviorApp() {
       if (aiAvailable() && read.frames.length > 0) {
         const reference = await previousFace(episodes, childId)
         seen = await seeFrames(read.frames, reference)
+      } else if (read.frames.length > 0 && (await picturePackReady())) {
+        setAnalyzing(true)
+        seen = await readLocalPicture(read.frames)
       }
     } catch {
       seen = null
@@ -220,8 +227,8 @@ export default function BehaviorApp() {
     }
     if (live.current !== token) return
     const kind: PlanKind = seen?.danger ? 'danger' : 'unseen'
-    const prior = withPriorCheck(questions, episodes.map((row) => row.antecedent))
     const filled = clipAnswers(seen)
+    const prior = filled.A ? { questions, repeatOf: '' } : withPriorCheck(questions, episodes.map((row) => row.antecedent))
     const fromClip = (Object.keys(EMPTY_ANSWERS) as AnswerKey[]).filter((key) => filled[key] !== '')
     setPlanKind(kind)
     setDraft({
@@ -241,6 +248,7 @@ export default function BehaviorApp() {
       severity: kind === 'danger' ? 'severe' : '',
       hurt: '',
       watchMin: '',
+      spoken: '',
     })
     setText('')
     setAnalyzing(false)
@@ -290,6 +298,15 @@ export default function BehaviorApp() {
       }
     } else if (question.slot === 'D') {
       answers.A = specifyTrigger(current.answers.A, written)
+    } else if (question.slot === 'P') {
+      answers.P = written
+      const follow = placeDetail(written)
+      if (follow && !questions.some((item) => item.slot === 'Q')) {
+        questions = [...questions]
+        questions.splice(current.index + 1, 0, follow)
+      }
+    } else if (question.slot === 'Q') {
+      answers.P = written
     } else if (question.slot === 'O') {
       answers.O = written
       const follow = outcomeDetail(written)
@@ -300,7 +317,7 @@ export default function BehaviorApp() {
     } else if (question.slot === 'F') {
       answers.O = specifyOutcome(current.answers.O, written)
     } else if (
-      question.slot === 'P' || question.slot === 'W' || question.slot === 'G' || question.slot === 'N' ||
+      question.slot === 'W' || question.slot === 'G' || question.slot === 'N' ||
       question.slot === 'B' || question.slot === 'C' || question.slot === 'V'
     ) {
       answers[question.slot] = written
@@ -328,7 +345,8 @@ export default function BehaviorApp() {
     if (!draft) return
     const own = text.trim()
     const parts = [...draft.picked]
-    if (draft.other && own) parts.push(own)
+    const openWrite = draft.other || draft.questions[draft.index]?.options.length === 0
+    if (openWrite && own) parts.push(own)
     commit(draft, parts.join('、'))
   }
 
@@ -337,7 +355,7 @@ export default function BehaviorApp() {
     const index = draft.index - 1
     const question = draft.questions[index]
     const value = draft.answered[index] ?? ''
-    const questions = draft.questions.filter((item) => item.slot !== 'D' && item.slot !== 'F')
+    const questions = draft.questions.filter((item) => item.slot !== 'D' && item.slot !== 'F' && item.slot !== 'Q')
     setDraft({ ...draft, questions, index, picked: question?.many ? value.split('、').filter(Boolean) : [], other: false })
     setText(question?.many ? '' : value)
   }
@@ -362,8 +380,30 @@ export default function BehaviorApp() {
     void persist(nextKind)
   }
 
-  async function persist(kind: PlanKind) {
-    const source = draft
+  function saveTelling(spoken: string, audio: Blob | null) {
+    if (!draft || saving) return
+    const read = spoken ? readTelling(spoken) : null
+    const danger = (spoken !== '' && looksDangerous(spoken)) || draft.seen?.danger === true || planKind === 'danger'
+    const next: Draft = {
+      ...draft,
+      spoken,
+      answers: {
+        ...draft.answers,
+        A: read?.lead || spoken,
+        P: read?.place ?? '',
+        W: read?.people ?? '',
+        N: read?.body ?? '',
+        B: read?.emotion ?? '',
+        O: read?.after ?? '',
+      },
+      severity: danger ? 'severe' : 'mild',
+      hurt: danger ? '孩子受傷或當時危險' : '冇人受傷',
+    }
+    setDraft(next)
+    void persist(danger ? 'danger' : 'unseen', next, audio)
+  }
+
+  async function persist(kind: PlanKind, source: Draft | null = draft, audio: Blob | null = null) {
     if (saving || !source || !source.severity) {
       if (!source?.severity) setError('揀一個。')
       return
@@ -381,7 +421,7 @@ export default function BehaviorApp() {
         kind: '',
         video: source.video,
         videoSec: source.videoSec,
-        observation: source.seen?.text ?? '',
+        observation: source.spoken || source.seen?.text || '',
         antecedent: source.answers.A,
         context: [source.answers.P, source.answers.W, source.answers.G].filter(Boolean).join('　'),
         behavior: source.answers.B,
@@ -411,6 +451,7 @@ export default function BehaviorApp() {
               const hasCalm = calmBlobs(owner).length > 0
               return prior ? immediateText(prior, owner?.speaks ?? null, hasCalm) : planText(kind, owner?.speaks ?? null, hasCalm)
             })(),
+        audio: audio && audio.size > 0 ? audio : null,
       })
       setEpisodes((prev) => [episode, ...prev.filter((row) => row.id !== episode.id)])
       setSaved(episode)
@@ -569,6 +610,10 @@ export default function BehaviorApp() {
           <PlanCard kind={planKind} speaks={speaks} images={calmImages} />
           <button className="primary wide" type="button" disabled={saving} onClick={continuePlan}>{resume === 'save' ? '儲存' : resume === 'review' ? '睇返一次' : '繼續'}</button>
         </>
+      )}
+
+      {phase === 'tell' && draft && (
+        <Tell saving={saving} onSave={saveTelling} onBack={backToNow} />
       )}
 
       {phase === 'ask' && draft && (
@@ -778,6 +823,170 @@ function Beside(props: { images: Blob[]; danger?: boolean; tall?: boolean }) {
 
 function CalmHold(props: { danger: boolean; images: Blob[] }) {
   return <Beside images={props.images} danger={props.danger} tall />
+}
+
+function Tell(props: { saving: boolean; onSave: (text: string, audio: Blob | null) => void; onBack: () => void }) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState<'idle' | 'live' | 'working'>('idle')
+  const [note, setNote] = useState('')
+  const [level, setLevel] = useState(0)
+  const session = useRef<Mic | null>(null)
+  const alive = useRef(true)
+  const heard = useRef(false)
+  const switched = useRef(false)
+  const textRef = useRef('')
+  const ctxRef = useRef<AudioContext | null>(null)
+  const finishing = useRef(false)
+  const opening = useRef(false)
+  const token = useRef(0)
+  const timers = useRef<number[]>([])
+
+  function clearTimers() {
+    timers.current.forEach((id) => window.clearInterval(id))
+    timers.current = []
+  }
+
+  useEffect(() => () => {
+    alive.current = false
+    clearTimers()
+    session.current?.stop()
+    void ctxRef.current?.close()
+  }, [])
+
+  async function takeAudio(): Promise<Blob | null> {
+    const mic = session.current
+    session.current = null
+    clearTimers()
+    if (!mic) return null
+    mic.stop()
+    try {
+      const blob = await mic.done
+      return blob.size > 0 ? blob : null
+    } catch {
+      return null
+    }
+  }
+
+  async function finish() {
+    if (finishing.current) return
+    finishing.current = true
+    setLevel(0)
+    const audio = await takeAudio()
+    finishing.current = false
+    if (!alive.current) return
+    const spoken = textRef.current.trim()
+    if (!spoken && !audio) {
+      setBusy('idle')
+      setNote(heard.current ? COPY.tell.silent : COPY.tell.fail)
+      return
+    }
+    props.onSave(spoken, audio)
+  }
+
+  async function begin(ctx: AudioContext, deviceId: string | undefined, mine: number) {
+    const next = await openMic(ctx, deviceId)
+    if (!alive.current || token.current !== mine) {
+      next.stop()
+      return
+    }
+    session.current = next
+    setBusy('live')
+    setNote(COPY.tell.listening)
+    const started = Date.now()
+    const watch = window.setInterval(() => {
+      if (session.current !== next) return
+      void ctx.resume()
+      const now = next.level()
+      setLevel(now)
+      if (now > 0.02) {
+        heard.current = true
+        setNote(COPY.tell.heard)
+        return
+      }
+      if (heard.current || Date.now() - started < 2500) return
+      const other = next.others[0]
+      if (!switched.current && other) {
+        switched.current = true
+        window.clearInterval(watch)
+        next.stop()
+        if (session.current === next) session.current = null
+        void begin(ctx, other, mine).catch(() => {
+          if (!alive.current) return
+          setBusy('idle')
+          setNote(COPY.tell.fail)
+        })
+        return
+      }
+      setNote(COPY.tell.silent)
+    }, 200)
+    timers.current.push(watch)
+    next.whenEnded(() => {
+      if (session.current === next) void finish()
+    })
+  }
+
+  async function toggle() {
+    if (session.current) {
+      await finish()
+      return
+    }
+    if (opening.current) {
+      token.current += 1
+      opening.current = false
+      setBusy('idle')
+      setLevel(0)
+      setNote(COPY.tell.silent)
+      return
+    }
+    if (busy === 'working') return
+    const mine = token.current + 1
+    token.current = mine
+    opening.current = true
+    heard.current = false
+    switched.current = false
+    setBusy('live')
+    setNote(COPY.tell.listening)
+    setLevel(0)
+    const ctx = ctxRef.current && ctxRef.current.state !== 'closed' ? ctxRef.current : new AudioContext()
+    ctxRef.current = ctx
+    void ctx.resume()
+    try {
+      await begin(ctx, undefined, mine)
+    } catch {
+      if (!alive.current || token.current !== mine) return
+      setBusy('idle')
+      setLevel(0)
+      setNote(COPY.tell.fail)
+    } finally {
+      if (token.current === mine) opening.current = false
+    }
+  }
+
+  return (
+    <section className="card">
+      <button className="text-btn back-link" type="button" onClick={props.onBack}>← 返去</button>
+      <h2>{COPY.tell.lead}</h2>
+      <p className="hint">{COPY.tell.hint}</p>
+      <button className={busy === 'live' ? 'danger wide' : 'primary wide'} type="button" disabled={props.saving} onClick={() => void toggle()}>
+        {busy === 'live' ? COPY.tell.stop : COPY.tell.start}
+      </button>
+      {busy === 'live' && (
+        <div className="mic-line" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, Math.round(level * 500))}%` }} />
+        </div>
+      )}
+      {note && <p className="hint">{note}</p>}
+      <textarea
+        value={text}
+        placeholder={COPY.tell.placeholder}
+        onChange={(event) => {
+          textRef.current = event.target.value
+          setText(event.target.value)
+        }}
+      />
+      <button className="primary wide" type="button" disabled={!text.trim() || props.saving} onClick={() => void takeAudio().then((audio) => props.onSave(text.trim(), audio))}>{COPY.review.save}</button>
+    </section>
+  )
 }
 
 function WaitCalm(props: {
@@ -1155,6 +1364,51 @@ function Profile(props: {
   )
 }
 
+function PicturePack() {
+  const [state, setState] = useState<'check' | 'ready' | 'missing' | 'working' | 'fail'>('check')
+  const [step, setStep] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    void picturePackReady().then((ready) => {
+      if (alive) setState(ready ? 'ready' : 'missing')
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  async function getPack() {
+    setState('working')
+    try {
+      await downloadPicturePack((done, total) => setStep(COPY.record.packWorking(done, total)))
+      setState('ready')
+    } catch {
+      setState('fail')
+    }
+  }
+
+  if (state === 'check') return null
+  return (
+    <>
+      {state === 'ready' && <p className="hint">{COPY.record.packReady}</p>}
+      {state === 'missing' && (
+        <>
+          <p className="hint">{COPY.record.packMissing}</p>
+          <button className="quiet" type="button" onClick={() => void getPack()}>{COPY.record.packGet}</button>
+        </>
+      )}
+      {state === 'working' && <p className="hint">{step || COPY.record.packWorking(0, 1)}</p>}
+      {state === 'fail' && (
+        <>
+          <p className="hint">{COPY.record.packFail}</p>
+          <button className="quiet" type="button" onClick={() => void getPack()}>{COPY.record.packGet}</button>
+        </>
+      )}
+    </>
+  )
+}
+
 function Recorder(props: { childName: string; images: Blob[]; onCancel: () => void; onDone: (video: Blob) => void }) {
   const liveRef = useRef<HTMLVideoElement>(null)
   const recRef = useRef<MediaRecorder | null>(null)
@@ -1220,6 +1474,7 @@ function Recorder(props: { childName: string; images: Blob[]; onCancel: () => vo
       <h2>{props.childName}</h2>
       <p className="hint">{COPY.record.hint}</p>
       <p className="notice">{COPY.record.notice}</p>
+      <PicturePack />
       {error && <p className="error">{error}</p>}
       {!blob && <video className="preview" ref={liveRef} playsInline muted />}
       {blob && <Clip blob={blob} />}
@@ -1293,7 +1548,6 @@ function Ask(props: {
   const question = props.draft.questions[props.draft.index]
   if (!question) return null
   const last = props.draft.index === props.draft.questions.length - 1
-  const ready = props.draft.picked.length > 0 || (props.draft.other && props.text.trim() !== '')
   async function speak() {
     setHearing(true)
     setVoiceNote('講一句就得。第一次要下載，等耐啲。')
@@ -1315,6 +1569,8 @@ function Ask(props: {
   const done = props.draft.index
   const left = total - done
   const pair = !question.many && question.options.length === 2
+  const openWrite = props.draft.other || question.options.length === 0
+  const ready = props.draft.picked.length > 0 || (openWrite && props.text.trim() !== '')
   return (
     <section className="card ask-card">
       <button className="text-btn back-link" type="button" onClick={props.onCancel}>← 返去</button>
@@ -1328,9 +1584,13 @@ function Ask(props: {
         {left > 0 && <p className="hint">{COPY.ask.remaining(left)}</p>}
       </div>
       <h2 className="question">{question.ask}</h2>
-      {question.many && <p className="hint">可以揀多過一個。</p>}
+      {question.many && <p className="hint">{COPY.ask.many}</p>}
       {question.slot === 'R' && <p className="hint">{COPY.ask.hintR}</p>}
       {question.slot === 'A' && <p className="hint">{COPY.ask.hintA}</p>}
+      {question.slot === 'W' && <p className="hint">{COPY.ask.hintW}</p>}
+      {question.slot === 'P' && <p className="hint">{COPY.ask.hintP}</p>}
+      {question.slot === 'N' && <p className="hint">{COPY.ask.hintN}</p>}
+      {question.options.length === 0 && <p className="hint">{COPY.ask.writeOne}</p>}
       {question.slot === 'B' && <p className="hint">{COPY.ask.hintB}</p>}
       {question.slot === 'B' && props.speaks === false && <p className="hint">{COPY.ask.hintBSilent}</p>}
       {question.slot === 'C' && <p className="hint">{COPY.ask.hintC}</p>}
@@ -1338,15 +1598,15 @@ function Ask(props: {
       <div className={pair ? 'choices pair' : 'choices'}>
         {question.options.map((option) => (
           <button key={option} className={props.draft.picked.includes(option) ? 'pick on' : 'quiet pick'} type="button" onClick={() => props.onChoose(option)}>
-            {option}
+            {spoken(option)}
           </button>
         ))}
-        <button className={props.draft.other ? 'pick on' : 'quiet pick'} type="button" onClick={props.onOther}>{COPY.ask.other}</button>
+        {question.options.length > 0 && <button className={props.draft.other ? 'pick on' : 'quiet pick'} type="button" onClick={props.onOther}>{COPY.ask.other}</button>}
         <button className="quiet pick" type="button" disabled={hearing} onClick={() => void speak()}>{hearing ? COPY.ask.hearing : COPY.ask.speak}</button>
       </div>
       {voiceNote && <p className="hint">{voiceNote}</p>}
-      {props.draft.other && <input type="text" value={props.text} onChange={(event) => props.onText(event.target.value)} placeholder="寫一句" />}
-      {(question.many || props.draft.other) && (
+      {openWrite && <input type="text" value={props.text} onChange={(event) => props.onText(event.target.value)} placeholder={COPY.ask.placeholder} />}
+      {(question.many || openWrite) && (
         <button className="primary wide" type="button" onClick={props.onNext} disabled={!ready}>
           {last ? COPY.ask.review : COPY.ask.next}
         </button>
@@ -1380,17 +1640,16 @@ function Review(props: {
 }) {
   const answers = props.draft.answers
   const fields: { slot: AnswerKey; label: string; must?: boolean }[] = [
-    { slot: 'A', label: '爆發前 30 分鐘', must: true },
+    { slot: 'A', label: '邊一件事', must: true },
+    { slot: 'W', label: '邊個人', must: true },
+    { slot: 'P', label: '喺邊', must: true },
+    { slot: 'N', label: '個身體', must: true },
     { slot: 'B', label: '爆發時看得到的', must: true },
     { slot: 'C', label: '你即時做了' },
     { slot: 'O', label: '爆發完結之後' },
-    { slot: 'P', label: '地點' },
-    { slot: 'W', label: '人物' },
-    { slot: 'G', label: '活動' },
-    { slot: 'N', label: '爆發前 5 分鐘先兆' },
     { slot: 'V', label: '幾耐先恢復' },
   ]
-  const ready = Boolean(answers.A.trim() && answers.B.trim()) && Boolean(props.draft.severity)
+  const ready = Boolean(answers.A.trim() && answers.W.trim() && answers.P.trim() && answers.N.trim() && answers.B.trim()) && Boolean(props.draft.severity)
   return (
     <section className="card">
       <h2>{COPY.review.title}</h2>
@@ -1457,11 +1716,13 @@ function Detail(props: {
         </>
       )}
       <Clip blob={episode.video} />
-      <div className="block"><p><b>地點　</b>{episode.place || episode.context || '未記'}</p></div>
-      <div className="block"><p><b>人物　</b>{episode.people || '未記'}</p></div>
-      <div className="block"><p><b>活動　</b>{episode.activity || '未記'}</p></div>
-      <div className="block"><p><b>爆發前 30 分鐘　</b>{shownTrigger(episode.antecedent) || '未記'}</p></div>
-      <div className="block"><p><b>爆發前 5 分鐘先兆　</b>{episode.signs || '未記'}</p></div>
+      <Spoken audio={episode.audio} text={episode.observation || shownTrigger(episode.antecedent)} />
+      {!episode.antecedent && !episode.people && !episode.place && !episode.signs && <p className="hint">{COPY.tell.needWords}</p>}
+      <div className="block"><p><b>事　</b>{shownTrigger(episode.antecedent) || '未記'}</p></div>
+      <div className="block"><p><b>人　</b>{episode.people || '未記'}</p></div>
+      <div className="block"><p><b>地　</b>{episode.place || episode.context || '未記'}</p></div>
+      <div className="block"><p><b>身體　</b>{episode.signs || '未記'}</p></div>
+      {episode.activity && <div className="block"><p><b>活動　</b>{episode.activity}</p></div>}
       <div className="block"><p><b>看得到的　</b>{episode.behavior || '未記'}</p></div>
       <div className="block"><p><b>你即時做了　</b>{episode.consequence || '未記'}</p></div>
       <div className="block"><p><b>幾耐先恢復　</b>{episode.recovery || '未記'}</p></div>
@@ -1510,7 +1771,7 @@ function History(props: {
           <h2>幾次以來</h2>
           {durationLine(first.durationTotalSec, last.durationTotalSec) && <p>{durationLine(first.durationTotalSec, last.durationTotalSec)}</p>}
           {severityChangeLine(shownSeverity(first), shownSeverity(last)) && <p>{severityChangeLine(shownSeverity(first), shownSeverity(last))}</p>}
-          {sameTriggerLine(ordered.map((row) => row.antecedent)) && <p>{sameTriggerLine(ordered.map((row) => row.antecedent))}</p>}
+          {stimulusLine(ordered.map(helpRow)) && <p>{stimulusLine(ordered.map(helpRow))}</p>}
         </section>
       )}
       <section>
@@ -1547,9 +1808,7 @@ function AnswerBlock(props: { episodes: Episode[]; speaks: boolean | null; force
   if (props.episodes.length === 0) return null
   const help = helpFor(props.episodes.map(helpRow), props.speaks)
   if (!help) {
-    const text = props.episodes.length < 2
-      ? '記咗。同一句再出現，就寫成爆發點。'
-      : '呢幾次各有一句。見到同一句，就寫成爆發點。'
+    const text = props.episodes.length < 2 ? COPY.home.savedOnce : COPY.home.mixed
     return <p>{text}</p>
   }
   if (help.later.length === 0) {
@@ -1590,6 +1849,7 @@ function helpRow(row: Episode): HelpRow {
     activity: row.activity,
     place: row.place,
     people: row.people,
+    body: row.signs,
     observation: row.observation,
   }
 }
@@ -1598,6 +1858,19 @@ function Photo({ blob, alt }: { blob: Blob; alt: string }) {
   const url = useMemo(() => URL.createObjectURL(blob), [blob])
   useEffect(() => () => URL.revokeObjectURL(url), [url])
   return <img className="photo" src={url} alt={alt} />
+}
+
+function Spoken(props: { audio: Blob | null; text: string }) {
+  const url = useMemo(() => (props.audio ? URL.createObjectURL(props.audio) : ''), [props.audio])
+  useEffect(() => () => {
+    if (url) URL.revokeObjectURL(url)
+  }, [url])
+  return (
+    <div className="block">
+      <p><b>你講咗　</b>{props.text || (url ? COPY.tell.kept : '未記')}</p>
+      {url && <audio className="spoken" src={url} controls />}
+    </div>
+  )
 }
 
 function Clip({ blob }: { blob: Blob }) {

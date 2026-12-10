@@ -1,5 +1,7 @@
 import { hideNegatedDanger, looksDangerous, negatedDanger } from './advice.ts'
+import { COPY } from './copy.ts'
 import { askParent } from './parentAi.ts'
+import { knownEvent } from './telling.ts'
 
 export function aiAvailable() {
   return false
@@ -165,7 +167,7 @@ export async function seeFrames(frames: string[], reference: string | null = nul
 export type AnswerKey = 'A' | 'P' | 'W' | 'G' | 'N' | 'B' | 'C' | 'V' | 'O'
 
 export type ParentQuestion = {
-  slot: 'R' | 'A' | 'D' | 'F' | 'P' | 'W' | 'G' | 'N' | 'B' | 'C' | 'V' | 'O' | 'S'
+  slot: 'R' | 'A' | 'D' | 'F' | 'Q' | 'P' | 'W' | 'G' | 'N' | 'B' | 'C' | 'V' | 'O' | 'S'
   ask: string
   options: string[]
   many: boolean
@@ -173,28 +175,23 @@ export type ParentQuestion = {
 
 export const EMPTY_ANSWERS: Record<AnswerKey, string> = { A: '', P: '', W: '', G: '', N: '', B: '', C: '', V: '', O: '' }
 
-const HURT: ParentQuestion = {
-  slot: 'S',
-  ask: '今次有冇人受傷？',
-  options: ['冇人受傷', '孩子弄亂咗物件', '孩子受傷或當時危險', '其他人受傷或當時危險'],
-  many: false,
-}
-
 export const ASKS = {
-  A: '爆發前大約 30 分鐘，發生咗咩事？',
-  P: '當時喺邊？',
-  W: '當時有邊個喺度？',
-  G: '當時做緊咩？',
-  N: '爆發前大約 5 分鐘，有冇先兆？',
-  B: '孩子做咗咩？只寫你睇到嘅。',
-  C: '你即時做咗咩？',
-  V: '大約幾耐先恢復？',
-  O: '爆發完結之後，發生咗咩？',
+  A: COPY.ask.q.A,
+  P: COPY.ask.q.P,
+  W: COPY.ask.q.W,
+  G: COPY.ask.q.G,
+  N: COPY.ask.q.N,
+  B: COPY.ask.q.B,
+  C: COPY.ask.q.C,
+  V: COPY.ask.q.V,
+  O: COPY.ask.q.O,
 } as const
 
-export const BODY_OPTIONS = ['孩子肚餓', '孩子冇瞓好', '孩子唔舒服']
-
-export const ANTECEDENT_OPTIONS = ['我叫孩子做一件事', '我叫孩子轉去另一件事', '我話一件事唔得', '突然有一種聲', '我拿走一件物件', ...BODY_OPTIONS]
+export const BODY_CALM = '平常'
+export const PERSON_NONE = '冇，唔係某一個人'
+export const BODY_OPTIONS = [BODY_CALM, '肚餓', '冇瞓好', '痛或不舒服', '太熱或濕', '想去廁所']
+export const PERSON_OPTIONS = [PERSON_NONE, '兄弟姐妹', '另一位家長', '老師或同學', '親戚', '陌生人', '慣常嘅人唔喺', '我']
+export const ANTECEDENT_OPTIONS = ['我叫孩子做一件事', '我叫孩子轉去另一件事', '我話一件事唔得', '突然有一種聲', '我拿走一件物件']
 
 const OUTCOME: ParentQuestion = {
   slot: 'O',
@@ -203,18 +200,35 @@ const OUTCOME: ParentQuestion = {
   many: false,
 }
 
-const DETAIL: Record<string, { ask: string; options: string[] }> = {
-  我叫孩子做一件事: { ask: '你叫孩子做甚麼？', options: ['我叫孩子停打機', '我叫孩子做功課', '我叫孩子收玩具', '我叫孩子去沖涼', '我叫孩子食飯'] },
-  我叫孩子轉去另一件事: { ask: '你叫孩子轉去甚麼事？', options: ['我叫孩子轉去做功課', '我叫孩子轉去沖涼', '我叫孩子轉去食飯', '我叫孩子出門'] },
-  我話一件事唔得: { ask: '你話邊樣唔得？', options: ['我話打機唔得', '我話再玩唔得', '我話零食唔得', '我話出街唔得'] },
-  我拿走一件物件: { ask: '你拿走甚麼？', options: ['我拿走平板', '我拿走玩具', '我拿走食物'] },
-  突然有一種聲: { ask: '邊種聲突然大？', options: ['電視突然大聲', '有人大聲叫孩子', '火警鐘或演習', '舞獅或煙花', '港鐵或巴士廣播'] },
+const DETAIL: Record<string, { ask: string }> = {
+  我叫孩子做一件事: { ask: COPY.ask.follow.我叫孩子做一件事 },
+  我叫孩子轉去另一件事: { ask: COPY.ask.follow.我叫孩子轉去另一件事 },
+  我話一件事唔得: { ask: COPY.ask.follow.我話一件事唔得 },
+  我拿走一件物件: { ask: COPY.ask.follow.我拿走一件物件 },
+  突然有一種聲: { ask: COPY.ask.follow.突然有一種聲 },
+}
+
+const PLACE_DETAIL: Record<string, { ask: string; options: string[] }> = {
+  屋企: { ask: COPY.ask.where.屋企, options: ['客廳', '孩子房間', '飯廳', '廁所'] },
+  學校: { ask: COPY.ask.where.學校, options: ['課室', '走廊', '操場'] },
+  車上: { ask: COPY.ask.where.車上, options: ['港鐵', '巴士或小巴', '私家車'] },
+  食肆: { ask: COPY.ask.where.食肆, options: ['茶樓或酒樓', '飯堂', '火鍋'] },
+  '商場或街市': { ask: COPY.ask.where['商場或街市'], options: ['商場', '街市'] },
+  '診所或理髮': { ask: COPY.ask.where['診所或理髮'], options: ['診所', '理髮'] },
+}
+
+export const PLACE_OPTIONS = Object.keys(PLACE_DETAIL)
+
+export function placeDetail(answer: string): ParentQuestion | null {
+  const row = PLACE_DETAIL[answer.trim()]
+  if (!row) return null
+  return { slot: 'Q', ask: row.ask, options: row.options, many: false }
 }
 
 const OUTCOME_DETAIL: Record<string, { ask: string; options: string[] }> = {
-  孩子又攞返一件物件: { ask: '孩子攞返甚麼？', options: ['孩子又攞返平板', '孩子又攞返玩具', '孩子又攞返食物'] },
-  孩子沒有做你叫佢做的事: { ask: '孩子沒有做哪一件？', options: ['孩子沒有做功課', '孩子沒有去沖涼', '孩子沒有食飯', '孩子沒有收玩具'] },
-  '孩子沒有攞返物件，你叫佢做的事仍然要做': { ask: '哪一件仍然要做？', options: ['孩子沒有攞返物件，功課仍然要做', '孩子沒有攞返物件，沖涼仍然要做', '孩子沒有攞返物件，食飯仍然要做'] },
+  孩子又攞返一件物件: { ask: COPY.ask.after.孩子又攞返一件物件, options: ['孩子又攞返平板', '孩子又攞返玩具', '孩子又攞返食物'] },
+  孩子沒有做你叫佢做的事: { ask: COPY.ask.after.孩子沒有做你叫佢做的事, options: ['孩子沒有做功課', '孩子沒有去沖涼', '孩子沒有食飯', '孩子沒有收玩具'] },
+  '孩子沒有攞返物件，你叫佢做的事仍然要做': { ask: COPY.ask.after['孩子沒有攞返物件，你叫佢做的事仍然要做'], options: ['孩子沒有攞返物件，功課仍然要做', '孩子沒有攞返物件，沖涼仍然要做', '孩子沒有攞返物件，食飯仍然要做'] },
 }
 
 function categoryOf(answer: string): string | null {
@@ -242,7 +256,7 @@ export function detailFor(answer: string, earlier: string[] = [], fromClip: stri
   const seen = fromClip.map((item) => item.trim()).filter((item) => item && sameMatter(category, item))
   const prior = earlier.map((item) => item.trim()).filter((item) => item && sameMatter(category, item) && item !== category)
   const options: string[] = []
-  for (const item of [...seen, ...prior, ...row.options]) {
+  for (const item of [...seen, ...prior]) {
     if (options.includes(item)) continue
     options.push(item)
     if (options.length === 6) break
@@ -253,7 +267,7 @@ export function detailFor(answer: string, earlier: string[] = [], fromClip: stri
 export function outcomeDetail(answer: string): ParentQuestion | null {
   const row = OUTCOME_DETAIL[answer.trim()]
   if (!row) return null
-  return { slot: 'F', ask: row.ask, options: row.options, many: false }
+  return { slot: 'F', ask: row.ask, options: [], many: false }
 }
 
 export function latestSpecific(antecedents: string[]): string {
@@ -268,7 +282,7 @@ export function latestSpecific(antecedents: string[]): string {
 export function sameAgainQuestion(prior: string): ParentQuestion {
   return {
     slot: 'R',
-    ask: `今次爆發前，係咪又係「${prior}」？`,
+    ask: COPY.ask.again(prior),
     options: ['是，又是這一件', '不是，今次另一件'],
     many: false,
   }
@@ -327,6 +341,8 @@ export function backupQuestions(): ParentQuestion[] {
 export function clipAnswers(seen: Seen | null): Record<AnswerKey, string> {
   const answers = { ...EMPTY_ANSWERS }
   if (!seen) return answers
+  const event = seen.before.find((item) => knownEvent(item))
+  if (event) answers.A = event
   if (seen.place) answers.P = seen.place
   if (seen.people) answers.W = seen.people
   if (seen.activity) answers.G = seen.activity
@@ -438,26 +454,25 @@ export function settleQuestions(found: ParentQuestion[], seen: Seen | null): Par
     return { ...base, options }
   }
   const questions: ParentQuestion[] = []
-  const guessed = (seen?.before ?? []).filter((item) => !bannedOption(item))
-  const beforeOptions = guessed.length > 0 ? [...guessed] : [...ANTECEDENT_OPTIONS]
-  if (guessed.length > 0) {
-    for (const item of BODY_OPTIONS) {
-      if (!beforeOptions.includes(item)) beforeOptions.push(item)
-    }
+  if (!filled.A) {
+    const guessed = (seen?.before ?? []).filter((item) => !bannedOption(item) && !knownEvent(item))
+    const beforeOptions = guessed.length > 0 ? [...guessed] : [...ANTECEDENT_OPTIONS]
+    questions.push({ slot: 'A', ask: ASKS.A, options: beforeOptions, many: false })
   }
-  questions.push({ slot: 'A', ask: ASKS.A, options: beforeOptions, many: false })
+  if (!filled.W) questions.push({ slot: 'W', ask: ASKS.W, options: PERSON_OPTIONS, many: false })
+  if (!filled.P) questions.push({ slot: 'P', ask: ASKS.P, options: PLACE_OPTIONS, many: false })
+  if (!filled.N) questions.push({ slot: 'N', ask: ASKS.N, options: BODY_OPTIONS, many: false })
   if (!filled.B) {
     const extra = take('B')
-    const options = extra.length > 0 ? extra : ['孩子喊', '孩子打身旁的人', '孩子掉平板', '孩子掉玩具', '孩子推開身旁的人']
+    const options = extra.length > 0 ? extra : ['孩子喊', '孩子打或推人', '孩子掉手上那一件', '孩子掩耳', '孩子推開身旁的人']
     questions.push({ slot: 'B', ask: ASKS.B, options, many: true })
   }
   if (!filled.C) {
     const extra = take('C')
-    const options = extra.length > 0 ? extra : ['我留低陪孩子', '我行開，離開孩子', '我鬧孩子', '我向孩子解釋', '我畀返平板給孩子', '我畀返玩具給孩子']
+    const options = extra.length > 0 ? extra : ['我留低陪孩子', '我行開，離開孩子', '我鬧孩子', '我向孩子解釋', '我畀返那一件']
     questions.push({ slot: 'C', ask: ASKS.C, options, many: false })
   }
   if (!filled.O) questions.push(withExtra(OUTCOME, take('O')))
-  if (!seen?.danger) questions.push(HURT)
   return questions
 }
 

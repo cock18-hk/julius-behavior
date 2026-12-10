@@ -42,6 +42,7 @@ export type Episode = {
   reminder: string
   cause: string
   advice: string
+  audio: Blob | null
   nowPlan: string
 }
 
@@ -111,6 +112,7 @@ function normalizeEpisode(row: Episode): Episode {
     nowPlan: row.nowPlan ?? '',
     advice: row.advice ?? '',
     cause: row.cause ?? '',
+    audio: row.audio instanceof Blob ? row.audio : null,
   }
 }
 

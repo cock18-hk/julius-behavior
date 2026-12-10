@@ -356,6 +356,9 @@ input:not([type='file']):focus, textarea:focus, select:focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--calm) 18%, transparent);
 }
 textarea { min-height: 96px; resize: vertical; }
+.mic-line { height: 10px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.mic-line span { display: block; height: 100%; background: var(--calm); border-radius: 99px; }
+audio.spoken { width: 100%; margin-top: 8px; }
 button, .file-btn {
   font: inherit;
   border-radius: 16px;
@@ -367,7 +370,7 @@ button, .file-btn {
 button:active:not(:disabled), .file-btn:active {
   transform: scale(0.985);
 }
-button.primary, .file-btn {
+button.primary, a.primary, .file-btn {
   background: var(--calm);
   color: #fff;
   border-color: var(--calm);
@@ -379,6 +382,17 @@ button.pick { width: 100%; text-align: left; }
 button.pick.on { border-color: var(--calm); background: var(--calm-bg); color: inherit; }
 button:disabled { opacity: 0.45; cursor: default; }
 .file-btn { display: grid; place-items: center; cursor: pointer; }
+a.primary {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  font: inherit;
+  border-radius: 16px;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px solid var(--calm);
+  box-sizing: border-box;
+}
 .file-btn input { display: none; }
 .wide { width: 100%; }
 .preview, video.clip {

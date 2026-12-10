@@ -12,6 +12,9 @@ lerna-debug.log*
 
 node_modules
 dist
+
+# On-device picture pack, about 1 GB. Stays on the phone, not on the website.
+models/picture/
 dist-ssr
 *.local
 
