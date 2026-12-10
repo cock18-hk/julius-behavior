@@ -29,7 +29,7 @@ const EVENT_WORDS: [RegExp, string][] = [
   [/stop the ipad|stop the tablet|turn off the ipad|turn off the tablet|關機|停打機|收平板/i, '孩子打緊機，我叫孩子關機'],
 ]
 
-type Bit = { place: string; people: string[]; actions: string[]; event: string; body: string }
+type Bit = { place: string[]; people: string[]; actions: string[]; event: string; body: string }
 
 function hits(raw: string, table: [RegExp, string][]): string[] {
   return [...new Set(table.filter(([pattern]) => pattern.test(raw)).map(([, label]) => label))]
@@ -50,8 +50,8 @@ function parseStructured(text: string): Bit {
   const events = doingLine == null ? [] : hits(doingLine, EVENT_WORDS)
   const menu = foundActions.length >= 3
   return {
-    place: places.length === 1 ? places[0] : '',
-    people: people.length === 1 ? people : [],
+    place: places,
+    people,
     actions: menu ? [] : foundActions,
     event: menu || events.length !== 1 ? '' : events[0],
     body: '',
@@ -62,7 +62,7 @@ function parseFrame(text: string): Bit {
   if (/place\s*[:：]|person\s*[:：]|doing\s*[:：]|地\s*[:：]|人\s*[:：]|做\s*[:：]/i.test(text)) return parseStructured(text)
   const telling = readTelling(text)
   return {
-    place: telling.place,
+    place: telling.place ? [telling.place] : [],
     people: telling.people ? telling.people.split('、') : [],
     actions: telling.emotion ? telling.emotion.split('、') : [],
     event: knownEvent(telling.lead) ? telling.lead : '',
@@ -75,10 +75,19 @@ function only(values: string[]): string {
   return unique.length === 1 ? unique[0] : ''
 }
 
+function sameSet(lists: string[][]): string[] {
+  const present = lists.map((list) => [...new Set(list.filter(Boolean))]).filter((list) => list.length > 0)
+  if (!present.length) return []
+  const key = (list: string[]) => [...list].sort().join('\0')
+  const first = key(present[0])
+  if (!present.every((list) => key(list) === first)) return []
+  return present[0]
+}
+
 export function seenFromFrames(lines: string[]): Seen | null {
   const bits = lines.map((line) => parseFrame(line))
-  const place = only(bits.map((bit) => bit.place))
-  const people = only(bits.flatMap((bit) => bit.people))
+  const place = sameSet(bits.map((bit) => bit.place)).join('、')
+  const people = sameSet(bits.map((bit) => bit.people)).join('、')
   const actions = [...new Set(bits.flatMap((bit) => bit.actions))].join('、')
   const event = only(bits.map((bit) => bit.event))
   const signs = only(bits.map((bit) => bit.body))

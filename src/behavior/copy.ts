@@ -16,6 +16,15 @@ const SAID: Record<string, string> = {
   陌生人: '唔識嘅人',
   慣常嘅人唔喺: '平時陪佢嗰個唔喺',
   我: '我',
+  同住長輩: '同住嘅長輩',
+  轉圈: '轉圈',
+  掩耳: '掩住耳',
+  行來行去: '行來行去',
+  '冇，未見到': '冇見到呢啲',
+  有聲: '有聲',
+  有氣味: '有氣味',
+  燈光: '燈光唔同，太光或者太暗',
+  '冇，環境平常': '聲、氣味、燈光都平常',
   屋企: '喺屋企',
   學校: '喺學校',
   車上: '喺車上',
@@ -46,6 +55,11 @@ const SAID: Record<string, string> = {
 
 export function spoken(text: string): string {
   return SAID[text] ?? text
+}
+
+export function spokenList(text: string): string {
+  if (!text.trim()) return ''
+  return text.split('、').map((part) => spoken(part.trim())).join('、')
 }
 
 export const COPY = {
@@ -180,10 +194,10 @@ export const COPY = {
       W: '係咪某一個人令佢唔妥？',
       P: '你哋當時喺邊度？',
       N: '佢個身體當時點？',
-      B: '你親眼見到佢做咗咩？',
+      B: '爆發前大約五分鐘，有冇轉圈、掩耳，或者行來行去？',
       C: '佢一爆發，你即刻做咗咩？',
       O: '靜咗之後，眼前發生咗咩？',
-      G: '當時做緊咩？',
+      G: '當時有冇聲、氣味，或者燈光令佢唔妥？',
       V: '大約幾耐先恢復？',
     },
     again: (prior: string) => `今次，係咪又係「${prior}」？`,
@@ -213,8 +227,9 @@ export const COPY = {
     hintW: '如果係件事本身，揀「唔關人事，係件事本身」。',
     hintP: '揀你哋當時喺邊。',
     hintN: '冇特別就揀「平常，冇特別」。',
-    hintB: '講你見到嘅，例如佢喊、佢掉低手上嗰件。',
-    hintBSilent: '只講見到嘅身體、手、面、聲。',
+    hintB: '呢啲係爆發前嘅特徵。冇就揀「冇見到呢啲」。',
+    hintBSilent: '講你見到嘅身體就得。',
+    hintG: '可以揀幾樣。都平常就揀最後那句。',
     hintC: '佢一爆發，你第一下做咗咩？',
     hintO: '靜咗之後你見到咩。講邊個、邊一件。',
     hintR: '係就用上次嗰件。',
@@ -224,6 +239,15 @@ export const COPY = {
   review: {
     title: '睇返一次',
     hint: '對住條片睇一次就得。唔啱先改。寫「可留空」嘅，唔記得就留空。',
+    event: '邊一件事',
+    person: '邊個人',
+    place: '喺邊',
+    body: '個身體',
+    before: '爆發前五分鐘',
+    sense: '聲、氣味、燈光',
+    adult: '你即時做了',
+    after: '爆發完結之後',
+    recover: '幾耐先恢復',
     save: '儲存',
     cancel: '唔儲存',
   },

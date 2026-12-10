@@ -185,34 +185,88 @@ export type HelpRow = {
   observation?: string
 }
 
-const SKIP_STIMULUS = new Set(['冇，唔係某一個人', '平常'])
+const SKIP_STIMULUS = new Set(['冇，唔係某一個人', '平常', '冇，環境平常', '冇，未見到'])
+const CLOSE_PEOPLE = new Set(['我', '另一位家長', '兄弟姐妹', '同住長輩', '媽媽', '爸爸', '媽咪', '爹哋'])
 
-export type Stimulus = { slot: '事' | '人' | '地' | '身體'; label: string; count: number; body?: string }
+export type Stimulus = { slot: '事' | '人' | '地' | '身體' | '環境'; label: string; count: number; body?: string; withPeople?: string }
+
+function splitList(value: string | undefined): string[] {
+  return (value ?? '').split(/、|，/).map((item) => item.trim()).filter(Boolean)
+}
+
+function countsOf(values: string[]): Map<string, { label: string; n: number }> {
+  const counts = new Map<string, { label: string; n: number }>()
+  for (const raw of values) {
+    const label = raw.trim()
+    const key = triggerKey(label)
+    if (!key || SKIP_STIMULUS.has(label)) continue
+    const row = counts.get(key)
+    if (row) row.n += 1
+    else counts.set(key, { label, n: 1 })
+  }
+  return counts
+}
+
+function repeating(values: string[]): { label: string; count: number }[] {
+  return [...countsOf(values).values()]
+    .filter((item) => item.n >= 2)
+    .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'zh-HK'))
+    .map((item) => ({ label: item.label, count: item.n }))
+}
+
+export function householdPeople(family: string): string[] {
+  const people = ['我']
+  if (family.includes('另一位家長')) people.push('另一位家長')
+  if (family.includes('兄弟姐妹')) people.push('兄弟姐妹')
+  if (family.includes('長輩')) people.push('同住長輩')
+  return people
+}
+
+function residentPeople(rows: HelpRow[], household: string[]): Set<string> {
+  const resident = new Set(household.filter((person) => CLOSE_PEOPLE.has(person)))
+  const counts = countsOf(rows.flatMap((row) => splitList(row.people)))
+  for (const item of counts.values()) {
+    if (!CLOSE_PEOPLE.has(item.label)) continue
+    if (item.n >= 2 && item.n * 2 >= rows.length) resident.add(item.label)
+  }
+  return resident
+}
 
 function repeatedValue(values: string[]): { label: string; count: number } | null {
   const found = findRepeatedTrigger(values.map((item) => item.trim()).filter((item) => item && !SKIP_STIMULUS.has(item)))
   return found.found ? { label: found.label, count: found.count } : null
 }
 
-export function stimulusOf(rows: HelpRow[]): Stimulus | null {
+export function stimulusOf(rows: HelpRow[], household: string[] = []): Stimulus | null {
   const event = repeatedValue(rows.map((row) => row.antecedent))
-  const person = repeatedValue(rows.flatMap((row) => (row.people ?? '').split(/、|，/).map((item) => item.trim())))
-  const place = repeatedValue(rows.map((row) => row.place ?? ''))
   const body = repeatedValue(rows.map((row) => row.body ?? ''))
-  if (event) return { slot: '事', label: event.label, count: event.count, body: body?.label }
-  if (person) return { slot: '人', label: person.label, count: person.count, body: body?.label }
-  if (place) return { slot: '地', label: place.label, count: place.count, body: body?.label }
+  const resident = residentPeople(rows, household.length ? household : ['我'])
+  if (event) {
+    const matched = rows.filter((row) => triggerKey(row.antecedent) === triggerKey(event.label))
+    const together = [...resident].filter((person) => {
+      if (person === '我' && /我叫|我話|我拿走/.test(event.label)) return false
+      return matched.every((row) => splitList(row.people).includes(person))
+    })
+    return { slot: '事', label: event.label, count: event.count, body: body?.label, withPeople: together.join('、') }
+  }
+  const uncommon = repeating(rows.flatMap((row) => splitList(row.people).filter((person) => !resident.has(person))))
+  if (uncommon.length) return { slot: '人', label: uncommon.map((item) => item.label).join('、'), count: uncommon[0].count, body: body?.label }
+  const places = repeating(rows.flatMap((row) => splitList(row.place).filter((place) => place !== '屋企')))
+  if (places.length) return { slot: '地', label: places.map((item) => item.label).join('、'), count: places[0].count, body: body?.label }
+  const sense = repeating(rows.flatMap((row) => splitList(row.activity)))
+  if (sense.length) return { slot: '環境', label: sense.map((item) => item.label).join('、'), count: sense[0].count, body: body?.label }
   if (body) return { slot: '身體', label: body.label, count: body.count }
   return null
 }
 
-export function stimulusLine(rows: HelpRow[]): string {
+export function stimulusLine(rows: HelpRow[], household: string[] = []): string {
   if (rows.length < 2) return ''
-  const hit = stimulusOf(rows)
-  if (!hit) return '這幾次事、人、地、身體都未見到同一樣。再見到同一樣，就寫成爆發點。'
+  const hit = stimulusOf(rows, household)
+  if (!hit) return '這幾次未見到同一樣。再見到同一樣，就寫成爆發點。'
   const name = hit.slot === '事' ? shownTrigger(hit.label) : hit.label
+  const people = hit.withPeople ? `常在的人係「${hit.withPeople}」，要連同這件事。` : ''
   const extra = hit.body && hit.slot !== '身體' ? `身體同時係「${hit.body}」。` : ''
-  return `爆發點是「${name}」。${extra}`
+  return `爆發點是「${name}」。${people}${extra}`
 }
 
 export type LaterStep = { title: string; text: string }
@@ -259,6 +313,14 @@ function planForStimulus(hit: Stimulus, speaks: boolean | null): ParentHelp {
     const plan = categoryPlan('body', speaks, true)
     return { label: hit.label, count: hit.count, now: plan.now, later: plan.later }
   }
+  if (hit.slot === '環境') {
+    return withBody({
+      label: hit.label,
+      count: hit.count,
+      now: ['你陪住佢，行去靜一點、暗一點的一邊。', '先關小聲，或者開窗。'],
+      later: [{ title: '下次之前', text: `下次「${hit.label}」之前，先減低它。` }],
+    }, hit.body)
+  }
   if (hit.slot === '地') {
     const scene = sceneId(hit.label, '', hit.label, '')
     if (scene) {
@@ -292,8 +354,8 @@ function planForStimulus(hit: Stimulus, speaks: boolean | null): ParentHelp {
   return withBody({ label: hit.label, count: hit.count, now: plan.now, later: plan.later }, hit.body)
 }
 
-export function helpFor(rows: HelpRow[], speaks: boolean | null): ParentHelp | null {
-  const hit = stimulusOf(rows)
+export function helpFor(rows: HelpRow[], speaks: boolean | null, household: string[] = []): ParentHelp | null {
+  const hit = stimulusOf(rows, household)
   if (!hit) return firstScene(rows, speaks)
   if (hit.slot !== '事') return planForStimulus(hit, speaks)
   const found = { label: hit.label, count: hit.count }
@@ -869,9 +931,9 @@ export function exampleFor(step: AnswerStep): string {
   if (step === 'A') return '我話打機唔得'
   if (step === 'P') return '客廳'
   if (step === 'W') return '媽媽'
-  if (step === 'G') return '孩子打機'
+  if (step === 'G') return '有聲、燈光'
   if (step === 'N') return '孩子的聲變大'
-  if (step === 'B') return '孩子喊、孩子掉玩具'
+  if (step === 'B') return '轉圈、掩耳'
   if (step === 'V') return '十多分鐘'
   if (step === 'O') return '孩子沒有做功課'
   return '我留低陪孩子'

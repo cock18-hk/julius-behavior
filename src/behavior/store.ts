@@ -30,6 +30,7 @@ export type Episode = {
   recovery: string
   outcome: string
   behavior: string
+  beforeSigns: string
   consequence: string
   count: number | null
   durationTotalSec: number | null
@@ -109,6 +110,7 @@ function normalizeEpisode(row: Episode): Episode {
     signs: row.signs ?? '',
     recovery: row.recovery ?? '',
     outcome: row.outcome ?? '',
+    beforeSigns: row.beforeSigns ?? '',
     nowPlan: row.nowPlan ?? '',
     advice: row.advice ?? '',
     cause: row.cause ?? '',

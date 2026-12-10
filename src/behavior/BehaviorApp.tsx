@@ -5,6 +5,7 @@ import {
   firstRecordLines,
   exampleFor,
   helpFor,
+  householdPeople,
   immediateText,
   looksDangerous,
   moreUrgent,
@@ -25,8 +26,8 @@ import {
 import { partialInterval, ratePerHour } from './measure.ts'
 import { hearCantonese, openMic, type Mic } from './voice.ts'
 import { readTelling } from './telling.ts'
-import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, outcomeDetail, placeDetail, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, specifyOutcome, specifyTrigger, withPriorCheck, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
-import { COPY, spoken } from './copy.ts'
+import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, nextPlaceGroup, outcomeDetail, PERSON_NONE, placeDetail, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, SENSORY_NONE, SIGN_NONE, specifyOutcome, specifyTrigger, withPriorCheck, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
+import { COPY, spoken, spokenList } from './copy.ts'
 import { canPromptInstall, dismissInstall, installDismissed, isIos, isIpad, isStandalone, listenInstallReady, promptInstall, watchInstallPrompt } from './install.ts'
 import { posterFrame, readVideo } from './frames.ts'
 import { readLocalPicture } from './localPicture.ts'
@@ -300,13 +301,30 @@ export default function BehaviorApp() {
       answers.A = specifyTrigger(current.answers.A, written)
     } else if (question.slot === 'P') {
       answers.P = written
-      const follow = placeDetail(written)
+      const group = nextPlaceGroup(written)
+      const follow = group ? placeDetail(group) : null
       if (follow && !questions.some((item) => item.slot === 'Q')) {
         questions = [...questions]
         questions.splice(current.index + 1, 0, follow)
       }
     } else if (question.slot === 'Q') {
-      answers.P = written
+      const group = question.replaces
+      const nextPlace = group
+        ? current.answers.P.split('、').map((part) => part.trim() === group ? written : part.trim()).filter(Boolean).join('、')
+        : written
+      answers.P = nextPlace
+      const another = nextPlaceGroup(nextPlace)
+      const follow = another ? placeDetail(another) : null
+      if (follow && !questions.some((item) => item.slot === 'Q' && item.replaces === another)) {
+        questions = [...questions]
+        questions.splice(current.index + 1, 0, follow)
+      }
+    } else if (question.slot === 'W') {
+      answers.W = keepChosen(written, PERSON_NONE)
+    } else if (question.slot === 'G') {
+      answers.G = keepChosen(written, SENSORY_NONE)
+    } else if (question.slot === 'B') {
+      answers.B = keepChosen(written, SIGN_NONE)
     } else if (question.slot === 'O') {
       answers.O = written
       const follow = outcomeDetail(written)
@@ -317,8 +335,7 @@ export default function BehaviorApp() {
     } else if (question.slot === 'F') {
       answers.O = specifyOutcome(current.answers.O, written)
     } else if (
-      question.slot === 'W' || question.slot === 'G' || question.slot === 'N' ||
-      question.slot === 'B' || question.slot === 'C' || question.slot === 'V'
+      question.slot === 'N' || question.slot === 'C' || question.slot === 'V'
     ) {
       answers[question.slot] = written
     }
@@ -424,7 +441,8 @@ export default function BehaviorApp() {
         observation: source.spoken || source.seen?.text || '',
         antecedent: source.answers.A,
         context: [source.answers.P, source.answers.W, source.answers.G].filter(Boolean).join('　'),
-        behavior: source.answers.B,
+        behavior: '',
+        beforeSigns: source.answers.B,
         consequence: source.answers.C,
         place: source.answers.P,
         people: source.answers.W,
@@ -447,7 +465,7 @@ export default function BehaviorApp() {
         nowPlan: blocked
           ? planText('danger', owner?.speaks ?? null, calmBlobs(owner).length > 0)
           : (() => {
-              const prior = helpFor(episodes.map(helpRow), owner?.speaks ?? null)
+              const prior = helpFor(episodes.map(helpRow), owner?.speaks ?? null, householdPeople(owner?.family ?? ''))
               const hasCalm = calmBlobs(owner).length > 0
               return prior ? immediateText(prior, owner?.speaks ?? null, hasCalm) : planText(kind, owner?.speaks ?? null, hasCalm)
             })(),
@@ -520,7 +538,7 @@ export default function BehaviorApp() {
               <p className="hint">{firstRecordLines()[1]}</p>
             </section>
           ) : (
-            <PlanCard home kind="unseen" speaks={speaks} images={calmImages} help={helpFor(episodes.map(helpRow), speaks)} episodes={episodes.length} />
+            <PlanCard home kind="unseen" speaks={speaks} images={calmImages} help={helpFor(episodes.map(helpRow), speaks, householdPeople(child?.family ?? ''))} episodes={episodes.length} />
           )}
           <section className="home-help">
             <p className="kicker">{COPY.home.helpTitle}</p>
@@ -654,6 +672,7 @@ export default function BehaviorApp() {
           episode={saved}
           episodes={episodes}
           speaks={speaks}
+          family={child?.family ?? ''}
           backLabel={phase === 'saved' ? '完成' : '返去'}
           confirmDelete={confirmDelete}
           onConfirm={() => setConfirmDelete(true)}
@@ -668,6 +687,7 @@ export default function BehaviorApp() {
         <History
           episodes={episodes}
           speaks={speaks}
+          family={child?.family ?? ''}
           onOpen={(episode) => {
             setSaved(episode)
             setConfirmDelete(false)
@@ -1237,8 +1257,8 @@ function Profile(props: {
     [props.episodes],
   )
   const help = useMemo(
-    () => (props.episodes.length ? helpFor(props.episodes.map(helpRow), props.child?.speaks ?? null) : null),
-    [props.episodes, props.child?.speaks],
+    () => (props.episodes.length ? helpFor(props.episodes.map(helpRow), props.child?.speaks ?? null, householdPeople(props.child?.family ?? '')) : null),
+    [props.episodes, props.child?.speaks, props.child?.family],
   )
 
   async function onFiles(files: FileList | null) {
@@ -1346,7 +1366,7 @@ function Profile(props: {
                   <button className="item history-item" type="button" onClick={() => props.onOpenEpisode(episode)}>
                     <span className="history-tag">{when(episode.created)}</span>
                     <span className="point-snip">{shownTrigger(episode.antecedent) || '再寫前因'}</span>
-                    <span className="snip">{episode.behavior || '再寫動作'}</span>
+                    <span className="snip">{episode.beforeSigns || episode.behavior || '再寫特徵'}</span>
                     <span className="help-card-go" aria-hidden="true">→</span>
                   </button>
                 </li>
@@ -1591,8 +1611,8 @@ function Ask(props: {
       {question.slot === 'P' && <p className="hint">{COPY.ask.hintP}</p>}
       {question.slot === 'N' && <p className="hint">{COPY.ask.hintN}</p>}
       {question.options.length === 0 && <p className="hint">{COPY.ask.writeOne}</p>}
+      {question.slot === 'G' && <p className="hint">{COPY.ask.hintG}</p>}
       {question.slot === 'B' && <p className="hint">{COPY.ask.hintB}</p>}
-      {question.slot === 'B' && props.speaks === false && <p className="hint">{COPY.ask.hintBSilent}</p>}
       {question.slot === 'C' && <p className="hint">{COPY.ask.hintC}</p>}
       {question.slot === 'O' && <p className="hint">{COPY.ask.hintO}</p>}
       <div className={pair ? 'choices pair' : 'choices'}>
@@ -1640,16 +1660,17 @@ function Review(props: {
 }) {
   const answers = props.draft.answers
   const fields: { slot: AnswerKey; label: string; must?: boolean }[] = [
-    { slot: 'A', label: '邊一件事', must: true },
-    { slot: 'W', label: '邊個人', must: true },
-    { slot: 'P', label: '喺邊', must: true },
-    { slot: 'N', label: '個身體', must: true },
-    { slot: 'B', label: '爆發時看得到的', must: true },
-    { slot: 'C', label: '你即時做了' },
-    { slot: 'O', label: '爆發完結之後' },
-    { slot: 'V', label: '幾耐先恢復' },
+    { slot: 'A', label: COPY.review.event, must: true },
+    { slot: 'W', label: COPY.review.person, must: true },
+    { slot: 'P', label: COPY.review.place, must: true },
+    { slot: 'N', label: COPY.review.body, must: true },
+    { slot: 'G', label: COPY.review.sense, must: true },
+    { slot: 'B', label: COPY.review.before, must: true },
+    { slot: 'C', label: COPY.review.adult },
+    { slot: 'O', label: COPY.review.after },
+    { slot: 'V', label: COPY.review.recover },
   ]
-  const ready = Boolean(answers.A.trim() && answers.W.trim() && answers.P.trim() && answers.N.trim() && answers.B.trim()) && Boolean(props.draft.severity)
+  const ready = Boolean(answers.A.trim() && answers.W.trim() && answers.P.trim() && answers.N.trim() && answers.G.trim() && answers.B.trim()) && Boolean(props.draft.severity)
   return (
     <section className="card">
       <h2>{COPY.review.title}</h2>
@@ -1685,6 +1706,7 @@ function Detail(props: {
   episode: Episode
   episodes: Episode[]
   speaks: boolean | null
+  family: string
   backLabel: string
   confirmDelete: boolean
   onConfirm: () => void
@@ -1695,7 +1717,7 @@ function Detail(props: {
 }) {
   const episode = props.episode
   const dangerNow = episodeDanger(episode)
-  const help = dangerNow ? null : helpFor(props.episodes.map(helpRow), props.speaks)
+  const help = dangerNow ? null : helpFor(props.episodes.map(helpRow), props.speaks, householdPeople(props.family))
   return (
     <section className="card">
       <button className="text-btn back-link" type="button" onClick={props.onBack}>← {props.backLabel}</button>
@@ -1722,8 +1744,9 @@ function Detail(props: {
       <div className="block"><p><b>人　</b>{episode.people || '未記'}</p></div>
       <div className="block"><p><b>地　</b>{episode.place || episode.context || '未記'}</p></div>
       <div className="block"><p><b>身體　</b>{episode.signs || '未記'}</p></div>
-      {episode.activity && <div className="block"><p><b>活動　</b>{episode.activity}</p></div>}
-      <div className="block"><p><b>看得到的　</b>{episode.behavior || '未記'}</p></div>
+      {episode.activity && <div className="block"><p><b>{COPY.review.sense}　</b>{spokenList(episode.activity)}</p></div>}
+      {episode.beforeSigns && <div className="block"><p><b>{COPY.review.before}　</b>{spokenList(episode.beforeSigns)}</p></div>}
+      {episode.behavior && <div className="block"><p><b>看得到的　</b>{episode.behavior}</p></div>}
       <div className="block"><p><b>你即時做了　</b>{episode.consequence || '未記'}</p></div>
       <div className="block"><p><b>幾耐先恢復　</b>{episode.recovery || '未記'}</p></div>
       <div className="block"><p><b>爆發完結之後　</b>{episode.outcome || '未記'}</p></div>
@@ -1734,7 +1757,7 @@ function Detail(props: {
         {episode.intervalPercent != null ? `　部分時距 ${episode.intervalPercent}%` : ''}
         {'　'}嚴重 {severityLabel(shownSeverity(episode))}
       </p>
-      <AnswerBlock episodes={props.episodes} speaks={props.speaks} forceSafety={dangerNow} />
+      <AnswerBlock episodes={props.episodes} speaks={props.speaks} family={props.family} forceSafety={dangerNow} />
       {props.confirmDelete ? (
         <div className="row">
           <button className="danger" type="button" onClick={props.onDelete}>刪除，搵唔返</button>
@@ -1752,6 +1775,7 @@ function Detail(props: {
 function History(props: {
   episodes: Episode[]
   speaks: boolean | null
+  family: string
   onOpen: (episode: Episode) => void
   onBack: () => void
 }) {
@@ -1763,7 +1787,7 @@ function History(props: {
     <>
       {props.episodes.length > 0 && (
         <section className="card">
-          <AnswerBlock episodes={props.episodes} speaks={props.speaks} forceSafety={newest ? episodeDanger(newest) : false} />
+          <AnswerBlock episodes={props.episodes} speaks={props.speaks} family={props.family} forceSafety={newest ? episodeDanger(newest) : false} />
         </section>
       )}
       {ordered.length >= 2 && first && last && (
@@ -1771,7 +1795,7 @@ function History(props: {
           <h2>幾次以來</h2>
           {durationLine(first.durationTotalSec, last.durationTotalSec) && <p>{durationLine(first.durationTotalSec, last.durationTotalSec)}</p>}
           {severityChangeLine(shownSeverity(first), shownSeverity(last)) && <p>{severityChangeLine(shownSeverity(first), shownSeverity(last))}</p>}
-          {stimulusLine(ordered.map(helpRow)) && <p>{stimulusLine(ordered.map(helpRow))}</p>}
+          {stimulusLine(ordered.map(helpRow), householdPeople(props.family)) && <p>{stimulusLine(ordered.map(helpRow), householdPeople(props.family))}</p>}
         </section>
       )}
       <section>
@@ -1784,7 +1808,7 @@ function History(props: {
               <button className="item history-item" type="button" onClick={() => props.onOpen(episode)}>
                 <span className="history-tag">{when(episode.created)}</span>
                 <span className="point-snip">{shownTrigger(episode.antecedent) || '再寫前因'}</span>
-                <span className="snip">{episode.behavior || '再寫動作'}</span>
+                <span className="snip">{episode.beforeSigns || episode.behavior || '再寫特徵'}</span>
                 <span className="help-card-go" aria-hidden="true">→</span>
               </button>
             </li>
@@ -1796,7 +1820,7 @@ function History(props: {
   )
 }
 
-function AnswerBlock(props: { episodes: Episode[]; speaks: boolean | null; forceSafety: boolean }) {
+function AnswerBlock(props: { episodes: Episode[]; speaks: boolean | null; family: string; forceSafety: boolean }) {
   if (props.forceSafety) {
     return (
       <div className="safety">
@@ -1806,7 +1830,7 @@ function AnswerBlock(props: { episodes: Episode[]; speaks: boolean | null; force
     )
   }
   if (props.episodes.length === 0) return null
-  const help = helpFor(props.episodes.map(helpRow), props.speaks)
+  const help = helpFor(props.episodes.map(helpRow), props.speaks, householdPeople(props.family))
   if (!help) {
     const text = props.episodes.length < 2 ? COPY.home.savedOnce : COPY.home.mixed
     return <p>{text}</p>
@@ -1896,7 +1920,7 @@ function shownSeverity(episode: Episode): Severity | null {
 
 function kindFor(source: Draft): PlanKind {
   const fromVideo: PlanKind = source.seen?.danger ? 'danger' : 'unseen'
-  const fromAnswers = urgentKind(`${source.answers.A}\n${source.answers.B}\n${source.answers.C}`, false)
+  const fromAnswers = urgentKind(`${source.answers.A}\n${source.answers.C}`, false)
   return moreUrgent(moreUrgent(fromVideo, fromAnswers), source.severity === 'severe' ? 'danger' : 'unseen')
 }
 
@@ -1905,8 +1929,13 @@ function kindFrom(slot: ParentQuestion['slot'], value: string): PlanKind {
     if (/冇人受傷|^冇$/.test(value)) return 'unseen'
     return /受傷|危險/.test(value) ? 'danger' : 'unseen'
   }
-  if (slot === 'B') return urgentKind(value, false)
   return 'unseen'
+}
+
+function keepChosen(value: string, none: string): string {
+  const parts = value.split('、').map((part) => part.trim()).filter(Boolean)
+  const rest = parts.filter((part) => part !== none)
+  return (rest.length ? rest : parts).join('、')
 }
 
 function severityFrom(value: string): Severity {

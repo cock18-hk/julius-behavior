@@ -171,6 +171,7 @@ export type ParentQuestion = {
   ask: string
   options: string[]
   many: boolean
+  replaces?: string
 }
 
 export const EMPTY_ANSWERS: Record<AnswerKey, string> = { A: '', P: '', W: '', G: '', N: '', B: '', C: '', V: '', O: '' }
@@ -189,8 +190,12 @@ export const ASKS = {
 
 export const BODY_CALM = '平常'
 export const PERSON_NONE = '冇，唔係某一個人'
+export const SIGN_NONE = '冇，未見到'
+export const SENSORY_NONE = '冇，環境平常'
 export const BODY_OPTIONS = [BODY_CALM, '肚餓', '冇瞓好', '痛或不舒服', '太熱或濕', '想去廁所']
-export const PERSON_OPTIONS = [PERSON_NONE, '兄弟姐妹', '另一位家長', '老師或同學', '親戚', '陌生人', '慣常嘅人唔喺', '我']
+export const PERSON_OPTIONS = [PERSON_NONE, '兄弟姐妹', '另一位家長', '同住長輩', '老師或同學', '親戚', '陌生人', '慣常嘅人唔喺', '我']
+export const SENSORY_OPTIONS = ['有聲', '有氣味', '燈光', SENSORY_NONE]
+export const PRECURSOR_OPTIONS = ['轉圈', '掩耳', '行來行去', SIGN_NONE]
 export const ANTECEDENT_OPTIONS = ['我叫孩子做一件事', '我叫孩子轉去另一件事', '我話一件事唔得', '突然有一種聲', '我拿走一件物件']
 
 const OUTCOME: ParentQuestion = {
@@ -219,10 +224,14 @@ const PLACE_DETAIL: Record<string, { ask: string; options: string[] }> = {
 
 export const PLACE_OPTIONS = Object.keys(PLACE_DETAIL)
 
+export function nextPlaceGroup(written: string): string | null {
+  return written.split('、').map((part) => part.trim()).find((part) => PLACE_DETAIL[part]) ?? null
+}
+
 export function placeDetail(answer: string): ParentQuestion | null {
   const row = PLACE_DETAIL[answer.trim()]
   if (!row) return null
-  return { slot: 'Q', ask: row.ask, options: row.options, many: false }
+  return { slot: 'Q', ask: row.ask, options: row.options, many: false, replaces: answer.trim() }
 }
 
 const OUTCOME_DETAIL: Record<string, { ask: string; options: string[] }> = {
@@ -347,7 +356,6 @@ export function clipAnswers(seen: Seen | null): Record<AnswerKey, string> {
   if (seen.people) answers.W = seen.people
   if (seen.activity) answers.G = seen.activity
   if (seen.signs) answers.N = seen.signs
-  if (seen.actions) answers.B = seen.actions
   if (seen.adult) answers.C = seen.adult
   if (seen.recovery) answers.V = seen.recovery
   if (seen.outcome) answers.O = seen.outcome
@@ -459,14 +467,11 @@ export function settleQuestions(found: ParentQuestion[], seen: Seen | null): Par
     const beforeOptions = guessed.length > 0 ? [...guessed] : [...ANTECEDENT_OPTIONS]
     questions.push({ slot: 'A', ask: ASKS.A, options: beforeOptions, many: false })
   }
-  if (!filled.W) questions.push({ slot: 'W', ask: ASKS.W, options: PERSON_OPTIONS, many: false })
-  if (!filled.P) questions.push({ slot: 'P', ask: ASKS.P, options: PLACE_OPTIONS, many: false })
+  if (!filled.W) questions.push({ slot: 'W', ask: ASKS.W, options: PERSON_OPTIONS, many: true })
+  if (!filled.P) questions.push({ slot: 'P', ask: ASKS.P, options: PLACE_OPTIONS, many: true })
   if (!filled.N) questions.push({ slot: 'N', ask: ASKS.N, options: BODY_OPTIONS, many: false })
-  if (!filled.B) {
-    const extra = take('B')
-    const options = extra.length > 0 ? extra : ['孩子喊', '孩子打或推人', '孩子掉手上那一件', '孩子掩耳', '孩子推開身旁的人']
-    questions.push({ slot: 'B', ask: ASKS.B, options, many: true })
-  }
+  if (!filled.G) questions.push({ slot: 'G', ask: ASKS.G, options: SENSORY_OPTIONS, many: true })
+  if (!filled.B) questions.push({ slot: 'B', ask: ASKS.B, options: PRECURSOR_OPTIONS, many: true })
   if (!filled.C) {
     const extra = take('C')
     const options = extra.length > 0 ? extra : ['我留低陪孩子', '我行開，離開孩子', '我鬧孩子', '我向孩子解釋', '我畀返那一件']
