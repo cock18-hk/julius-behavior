@@ -29,7 +29,17 @@ const EVENT_WORDS: [RegExp, string][] = [
   [/stop the ipad|stop the tablet|turn off the ipad|turn off the tablet|關機|停打機|收平板/i, '孩子打緊機，我叫孩子關機'],
 ]
 
-type Bit = { place: string[]; people: string[]; actions: string[]; event: string; body: string }
+type Bit = {
+  place: string[]
+  people: string[]
+  actions: string[]
+  event: string
+  body: string
+  placeSet: boolean
+  peopleSet: boolean
+  eventSet: boolean
+  bodySet: boolean
+}
 
 function hits(raw: string, table: [RegExp, string][]): string[] {
   return [...new Set(table.filter(([pattern]) => pattern.test(raw)).map(([, label]) => label))]
@@ -49,48 +59,64 @@ function parseStructured(text: string): Bit {
   const foundActions = doingLine == null ? [] : hits(doingLine, ACTION_WORDS)
   const events = doingLine == null ? [] : hits(doingLine, EVENT_WORDS)
   const menu = foundActions.length >= 3
+  const event = menu || events.length !== 1 ? '' : events[0]
   return {
     place: places,
     people,
     actions: menu ? [] : foundActions,
-    event: menu || events.length !== 1 ? '' : events[0],
+    event,
     body: '',
+    placeSet: placeLine != null,
+    peopleSet: personLine != null,
+    eventSet: !menu && doingLine != null,
+    bodySet: false,
   }
 }
 
 function parseFrame(text: string): Bit {
   if (/place\s*[:：]|person\s*[:：]|doing\s*[:：]|地\s*[:：]|人\s*[:：]|做\s*[:：]/i.test(text)) return parseStructured(text)
   const telling = readTelling(text)
+  const event = knownEvent(telling.lead) ? telling.lead : ''
   return {
     place: telling.place ? [telling.place] : [],
     people: telling.people ? telling.people.split('、') : [],
     actions: telling.emotion ? telling.emotion.split('、') : [],
-    event: knownEvent(telling.lead) ? telling.lead : '',
+    event,
     body: telling.body,
+    placeSet: Boolean(telling.place),
+    peopleSet: Boolean(telling.people),
+    eventSet: Boolean(event),
+    bodySet: Boolean(telling.body),
   }
 }
 
-function only(values: string[]): string {
-  const unique = [...new Set(values.filter(Boolean))]
-  return unique.length === 1 ? unique[0] : ''
+function columnKey(values: string[]): string {
+  return [...new Set(values.filter(Boolean))].sort().join('\0')
 }
 
-function sameSet(lists: string[][]): string[] {
-  const present = lists.map((list) => [...new Set(list.filter(Boolean))]).filter((list) => list.length > 0)
-  if (!present.length) return []
-  const key = (list: string[]) => [...list].sort().join('\0')
-  const first = key(present[0])
-  if (!present.every((list) => key(list) === first)) return []
-  return present[0]
+function agreedList(items: { set: boolean; values: string[] }[]): string[] {
+  const answered = items.filter((item) => item.set)
+  if (!answered.length) return []
+  const first = columnKey(answered[0].values)
+  if (!answered.every((item) => columnKey(item.values) === first)) return []
+  return [...new Set(answered[0].values.filter(Boolean))]
+}
+
+function agreedText(items: { set: boolean; value: string }[]): string {
+  const answered = items.filter((item) => item.set)
+  if (!answered.length) return ''
+  const first = answered[0].value
+  if (!answered.every((item) => item.value === first)) return ''
+  return first
 }
 
 export function seenFromFrames(lines: string[]): Seen | null {
   const bits = lines.map((line) => parseFrame(line))
-  const place = sameSet(bits.map((bit) => bit.place)).join('、')
-  const people = sameSet(bits.map((bit) => bit.people)).join('、')
+  const place = agreedList(bits.map((bit) => ({ set: bit.placeSet, values: bit.place }))).filter((item) => item !== '屋企').join('、')
+  const people = agreedList(bits.map((bit) => ({ set: bit.peopleSet, values: bit.people }))).join('、')
   const actions = [...new Set(bits.flatMap((bit) => bit.actions))].join('、')
-  const event = only(bits.map((bit) => bit.event))
-  const signs = only(bits.map((bit) => bit.body))
+  const event = agreedText(bits.map((bit) => ({ set: bit.eventSet, value: bit.event })))
+  const signs = agreedText(bits.map((bit) => ({ set: bit.bodySet, value: bit.body })))
   if (!event && !actions && !place && !people && !signs) return null
   const text = lines.join('\n')
   return {

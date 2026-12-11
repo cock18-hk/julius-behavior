@@ -1,5 +1,5 @@
 import type { Severity } from './store.ts'
-import { COPY } from './copy.ts'
+import { COPY, spokenList } from './copy.ts'
 
 export const SAFETY =
   '先保安全。有即時危險打 999，再搵識嘅專業人士。人留低，望住孩子。'
@@ -148,12 +148,12 @@ export function severityLabel(value: Severity | null): string {
 
 export function durationLine(first: number | null, last: number | null): string {
   if (first == null || last == null) return ''
-  return `幾耐：最早 ${first} 秒，最近 ${last} 秒。`
+  return `片長：最早 ${first} 秒，最近 ${last} 秒。`
 }
 
 export function severityChangeLine(first: Severity | null, last: Severity | null): string {
   if (!first || !last) return ''
-  return `嚴重：最早${severityLabel(first)}，最近${severityLabel(last)}。`
+  return `有冇人受傷：最早${severityLabel(first)}，最近${severityLabel(last)}。`
 }
 
 export function shownTrigger(text: string): string {
@@ -262,10 +262,10 @@ export function stimulusOf(rows: HelpRow[], household: string[] = []): Stimulus 
 export function stimulusLine(rows: HelpRow[], household: string[] = []): string {
   if (rows.length < 2) return ''
   const hit = stimulusOf(rows, household)
-  if (!hit) return '這幾次未見到同一樣。再見到同一樣，就寫成爆發點。'
-  const name = hit.slot === '事' ? shownTrigger(hit.label) : hit.label
-  const people = hit.withPeople ? `常在的人係「${hit.withPeople}」，要連同這件事。` : ''
-  const extra = hit.body && hit.slot !== '身體' ? `身體同時係「${hit.body}」。` : ''
+  if (!hit) return '呢幾次未見到同一樣。再見到，就寫成爆發點。'
+  const name = hit.slot === '事' ? shownTrigger(hit.label) : spokenList(hit.label)
+  const people = hit.withPeople ? `「${spokenList(hit.withPeople)}」要連同這件事。` : ''
+  const extra = hit.body && hit.slot !== '身體' ? `個身體都有「${spokenList(hit.body)}」。而家先處理身體。` : ''
   return `爆發點是「${name}」。${people}${extra}`
 }
 

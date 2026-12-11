@@ -26,7 +26,7 @@ import {
 import { partialInterval, ratePerHour } from './measure.ts'
 import { hearCantonese, openMic, type Mic } from './voice.ts'
 import { readTelling } from './telling.ts'
-import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, nextPlaceGroup, outcomeDetail, PERSON_NONE, placeDetail, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, SENSORY_NONE, SIGN_NONE, specifyOutcome, specifyTrigger, withPriorCheck, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
+import { afterRepeatAnswer, aiAvailable, clipAnswers, clipReject, detailFor, EMPTY_ANSWERS, nextPlaceGroup, outcomeDetail, PERSON_NONE, placeDetail, questionsFor, RETRY_TITLE, retryLine, seeFrames, settleQuestions, SENSORY_NONE, SIGN_NONE, specifyOutcome, specifyTrigger, type AnswerKey, type ClipReject, type ParentQuestion, type Seen } from './ai.ts'
 import { COPY, spoken, spokenList } from './copy.ts'
 import { canPromptInstall, dismissInstall, installDismissed, isIos, isIpad, isStandalone, listenInstallReady, promptInstall, watchInstallPrompt } from './install.ts'
 import { posterFrame, readVideo } from './frames.ts'
@@ -149,7 +149,7 @@ export default function BehaviorApp() {
   async function saveProfile(input: ProfileDraft) {
     const name = input.name.trim()
     if (!name) {
-      setError('先寫名。')
+      setError(COPY.profile.needName)
       return
     }
     const payload = {
@@ -170,7 +170,7 @@ export default function BehaviorApp() {
       setError('')
       setPhase(profileAfter)
     } catch {
-      setError('儲存失敗。再試一次。')
+      setError(COPY.common.saveFail)
     }
   }
 
@@ -229,7 +229,6 @@ export default function BehaviorApp() {
     if (live.current !== token) return
     const kind: PlanKind = seen?.danger ? 'danger' : 'unseen'
     const filled = clipAnswers(seen)
-    const prior = filled.A ? { questions, repeatOf: '' } : withPriorCheck(questions, episodes.map((row) => row.antecedent))
     const fromClip = (Object.keys(EMPTY_ANSWERS) as AnswerKey[]).filter((key) => filled[key] !== '')
     setPlanKind(kind)
     setDraft({
@@ -237,11 +236,11 @@ export default function BehaviorApp() {
       video,
       videoSec,
       seen,
-      questions: prior.questions,
+      questions,
       index: 0,
       picked: [],
       other: false,
-      repeatOf: prior.repeatOf,
+      repeatOf: '',
       answers: filled,
       answered: [],
       fromClip,
@@ -422,7 +421,7 @@ export default function BehaviorApp() {
 
   async function persist(kind: PlanKind, source: Draft | null = draft, audio: Blob | null = null) {
     if (saving || !source || !source.severity) {
-      if (!source?.severity) setError('揀一個。')
+      if (!source?.severity) setError(COPY.review.pickOne)
       return
     }
     setSaving(true)
@@ -478,7 +477,7 @@ export default function BehaviorApp() {
       setPlanKind('unseen')
       setPhase('saved')
     } catch {
-      setError('儲存失敗。再試一次。')
+      setError(COPY.common.saveFail)
     } finally {
       setSaving(false)
     }
@@ -617,7 +616,7 @@ export default function BehaviorApp() {
             <p>{retryLine(retry)}</p>
           </section>
           <div className="actions">
-            <button className="primary wide" type="button" onClick={() => { setRetry(null); setPhase('record') }}>再錄或再揀一條片</button>
+            <button className="primary wide" type="button" onClick={() => { setRetry(null); setPhase('record') }}>{COPY.record.again}</button>
             <button className="quiet wide" type="button" onClick={backToNow}>返去</button>
           </div>
         </>
@@ -626,7 +625,7 @@ export default function BehaviorApp() {
       {phase === 'plan' && (
         <>
           <PlanCard kind={planKind} speaks={speaks} images={calmImages} />
-          <button className="primary wide" type="button" disabled={saving} onClick={continuePlan}>{resume === 'save' ? '儲存' : resume === 'review' ? '睇返一次' : '繼續'}</button>
+          <button className="primary wide" type="button" disabled={saving} onClick={continuePlan}>{resume === 'save' ? COPY.common.save : resume === 'review' ? COPY.ask.review : COPY.detail.continue}</button>
         </>
       )}
 
@@ -673,7 +672,7 @@ export default function BehaviorApp() {
           episodes={episodes}
           speaks={speaks}
           family={child?.family ?? ''}
-          backLabel={phase === 'saved' ? '完成' : '返去'}
+          backLabel={phase === 'saved' ? COPY.detail.done : COPY.common.back}
           confirmDelete={confirmDelete}
           onConfirm={() => setConfirmDelete(true)}
           onCancelDelete={() => setConfirmDelete(false)}
@@ -1061,7 +1060,7 @@ function WaitCalm(props: {
         )}
         {props.danger && <p>{SAFETY}</p>}
         {done && props.ready && <p className="hint">{COPY.wait.ready}</p>}
-        {done && !props.ready && <p className="hint">{COPY.wait.hold}</p>}
+        {done && !props.ready && <p className="hint">{COPY.wait.still}</p>}
       </section>
       <div className="actions">
         {canAsk && <button className="primary wide" type="button" onClick={props.onAsk}>{COPY.wait.startAsk}</button>}
@@ -1080,7 +1079,7 @@ function CalmPhotos(props: { images: Blob[] }) {
     <>
       <Photo blob={image} alt="令你冷靜的相片" />
       {props.images.length > 1 && (
-        <button className="quiet" type="button" onClick={() => setIndex((safe + 1) % props.images.length)}>下一張</button>
+        <button className="quiet" type="button" onClick={() => setIndex((safe + 1) % props.images.length)}>{COPY.common.nextPhoto}</button>
       )}
     </>
   )
@@ -1097,8 +1096,8 @@ function StepPager(props: { lines: { title?: string; text: string }[] }) {
       <p className="step-now">{item.text}</p>
       {props.lines.length > 1 && (
         <div className="row">
-          {safe > 0 && <button className="quiet" type="button" onClick={() => setIndex(safe - 1)}>上一句</button>}
-          {safe < props.lines.length - 1 && <button className="primary" type="button" onClick={() => setIndex(safe + 1)}>下一句</button>}
+          {safe > 0 && <button className="quiet" type="button" onClick={() => setIndex(safe - 1)}>{COPY.common.prevLine}</button>}
+          {safe < props.lines.length - 1 && <button className="primary" type="button" onClick={() => setIndex(safe + 1)}>{COPY.common.nextLine}</button>}
         </div>
       )}
       {props.lines.length > 1 && <p className="hint">{safe + 1} / {props.lines.length}</p>}
@@ -1206,7 +1205,7 @@ function ChoiceField(props: { label: string; options: string[]; value: string; o
       <div className={props.wide ? 'stack' : 'chips'}>
         {props.options.map((option) => (
           <button key={option} className={pickedClass(parsed.picked.includes(option), props.wide)} type="button" onClick={() => toggle(option)}>
-            {option}
+            {spoken(option)}
           </button>
         ))}
         <button
@@ -1218,13 +1217,13 @@ function ChoiceField(props: { label: string; options: string[]; value: string; o
             commit(parsed.picked, next, other)
           }}
         >
-          其他
+          {COPY.ask.other}
         </button>
       </div>
       {otherOn && (
         <input
           value={other}
-          placeholder="寫一句"
+          placeholder={COPY.ask.placeholder}
           onChange={(event) => {
             setOther(event.target.value)
             commit(parsed.picked, true, event.target.value)
@@ -1266,7 +1265,7 @@ function Profile(props: {
     setImageError('')
     const room = 4 - calmImages.length
     if (room <= 0) {
-      setImageError('最多四張。')
+      setImageError(COPY.profile.photoMax)
       return
     }
     const next = [...calmImages]
@@ -1274,7 +1273,7 @@ function Profile(props: {
       try {
         next.push(await compressImage(file))
       } catch {
-        setImageError('這張圖讀唔到。')
+        setImageError(COPY.profile.photoFail)
       }
     }
     setCalmImages(next.slice(0, 4))
@@ -1283,7 +1282,7 @@ function Profile(props: {
   return (
     <section className="card profile-card">
       <button className="text-btn back-link" type="button" onClick={props.onCancel}>← 返去</button>
-      <h2>{props.child ? COPY.home.profile : '先寫個名'}</h2>
+      <h2>{props.child ? COPY.home.profile : COPY.profile.newTitle}</h2>
       {props.child && (
         <div className="profile-tabs" role="tablist">
           <button className={tab === 'memory' ? 'chip on' : 'chip'} type="button" role="tab" aria-selected={tab === 'memory'} onClick={() => setTab('memory')}>{COPY.home.profileMemory}</button>
@@ -1295,21 +1294,21 @@ function Profile(props: {
         <>
           <p className="kicker">{COPY.home.profileBasics}</p>
           <label className="field">
-            <span>孩子叫什麼？花名都得。</span>
+            <span>{COPY.profile.name}</span>
             <input type="text" value={name} onChange={(event) => setName(event.target.value)} />
           </label>
           <label className="field">
-            <span>孩子幾歲？</span>
+            <span>{COPY.profile.age}</span>
             <input inputMode="numeric" value={age} onChange={(event) => setAge(event.target.value.replace(/\D/g, '').slice(0, 2))} />
           </label>
-          <ChoiceField wide label="目前懷疑哪一種？" options={SUSPECT_OPTIONS} value={concerns} onChange={setConcerns} />
-          <ChoiceField label="家裡有誰？" options={FAMILY_OPTIONS} value={family} onChange={setFamily} />
+          <ChoiceField wide label={COPY.profile.suspect} options={SUSPECT_OPTIONS} value={concerns} onChange={setConcerns} />
+          <ChoiceField label={COPY.profile.family} options={FAMILY_OPTIONS} value={family} onChange={setFamily} />
           <div className="field">
-            <span>上載令你安心嘅相片。最多四張。可以不放。</span>
+            <span>{COPY.profile.photo}</span>
             {calmImages.map((blob, index) => (
               <div className="calm-pick" key={`${blob.size}-${index}`}>
                 <Photo blob={blob} alt="令你冷靜的相片" />
-                <button className="quiet" type="button" onClick={() => setCalmImages((prev) => prev.filter((_, item) => item !== index))}>唔要這張</button>
+                <button className="quiet" type="button" onClick={() => setCalmImages((prev) => prev.filter((_, item) => item !== index))}>{COPY.profile.photoDrop}</button>
               </div>
             ))}
             {imageError && <p className="error">{imageError}</p>}
@@ -1336,7 +1335,7 @@ function Profile(props: {
               calmImages,
             })}
           >
-            {props.after === 'record' ? '儲存，去錄' : '儲存'}
+            {props.after === 'record' ? COPY.profile.saveRecord : COPY.common.save}
           </button>
         </>
       )}
@@ -1365,8 +1364,8 @@ function Profile(props: {
                 <li key={episode.id}>
                   <button className="item history-item" type="button" onClick={() => props.onOpenEpisode(episode)}>
                     <span className="history-tag">{when(episode.created)}</span>
-                    <span className="point-snip">{shownTrigger(episode.antecedent) || '再寫前因'}</span>
-                    <span className="snip">{episode.beforeSigns || episode.behavior || '再寫特徵'}</span>
+                    <span className="point-snip">{shownTrigger(episode.antecedent) || COPY.history.needEvent}</span>
+                    <span className="snip">{episode.beforeSigns || episode.behavior || COPY.history.needSign}</span>
                     <span className="help-card-go" aria-hidden="true">→</span>
                   </button>
                 </li>
@@ -1570,17 +1569,17 @@ function Ask(props: {
   const last = props.draft.index === props.draft.questions.length - 1
   async function speak() {
     setHearing(true)
-    setVoiceNote('講一句就得。第一次要下載，等耐啲。')
+    setVoiceNote(COPY.ask.voiceWait)
     try {
       const heard = await hearCantonese()
       if (!heard) {
-        setVoiceNote('聽唔到。這次用打字。')
+        setVoiceNote(COPY.ask.voiceMiss)
         return
       }
       setVoiceNote('')
       props.onHeard(heard)
     } catch {
-      setVoiceNote('這次用打字。')
+      setVoiceNote(COPY.ask.voiceFail)
     } finally {
       setHearing(false)
     }
@@ -1679,18 +1678,18 @@ function Review(props: {
       <p className="hint">{COPY.review.hint}</p>
       {fields.map((field) => (
         <label className="field" key={field.slot}>
-          <span>{field.label}{field.must ? '' : '（可留空）'}</span>
+          <span>{field.label}{field.must ? '' : COPY.review.optional}</span>
           <input type="text" value={answers[field.slot]} onChange={(event) => props.onAnswer(field.slot, event.target.value)} />
-          {props.draft.fromClip.includes(field.slot) && <p className="hint">片裡有，可以改。</p>}
+          {props.draft.fromClip.includes(field.slot) && <p className="hint">{COPY.review.fromClip}</p>}
           {(field.must || answers[field.slot].trim()) && vague(answers[field.slot]) && <p className="hint">可以點寫：{exampleFor(field.slot)}。例子唔係對呢個孩子嘅判斷。</p>}
         </label>
       ))}
       <label className="field">
-        <span>今次望了幾耐（分鐘）</span>
-        <input inputMode="decimal" value={props.draft.watchMin} placeholder="未望完整段就留空" onChange={(event) => props.onWatch(event.target.value)} />
+        <span>{COPY.review.watch}</span>
+        <input inputMode="decimal" value={props.draft.watchMin} placeholder={COPY.review.watchEmpty} onChange={(event) => props.onWatch(event.target.value)} />
       </label>
-      <p className="hint">用來計每小時幾次。片長不算這段。留空就不計。</p>
-      <p className="hint">有冇人受傷：{props.draft.hurt || severityLabel(props.draft.severity || null)}</p>
+      <p className="hint">{COPY.review.watchHint}</p>
+      <p className="hint">{COPY.review.hurt}：{props.draft.hurt || severityLabel(props.draft.severity || null)}</p>
       <div className="row">
         {['冇人受傷', '孩子弄亂咗物件', '孩子受傷或當時危險', '其他人受傷或當時危險'].map((option) => (
           <button key={option} className={option === props.draft.hurt ? 'pick on' : 'quiet pick'} type="button" onClick={() => props.onSeverity(option)}>{option}</button>
@@ -1721,7 +1720,7 @@ function Detail(props: {
   return (
     <section className="card">
       <button className="text-btn back-link" type="button" onClick={props.onBack}>← {props.backLabel}</button>
-      <h2>{shownTrigger(episode.antecedent) || '這次'}</h2>
+      <h2>{shownTrigger(episode.antecedent) || COPY.detail.thisTime}</h2>
       <p className="hint">{when(episode.created)}</p>
       <p className="soothe">{COPY.home.affirm}</p>
       {help && help.now.length > 0 && (
@@ -1733,40 +1732,38 @@ function Detail(props: {
       )}
       {!help && episode.nowPlan && (
         <>
-          <h2>當刻方案</h2>
+          <h2>{COPY.detail.now}</h2>
           <p className="plan-text">{shownPlan(episode.nowPlan)}</p>
         </>
       )}
       <Clip blob={episode.video} />
       <Spoken audio={episode.audio} text={episode.observation || shownTrigger(episode.antecedent)} />
       {!episode.antecedent && !episode.people && !episode.place && !episode.signs && <p className="hint">{COPY.tell.needWords}</p>}
-      <div className="block"><p><b>事　</b>{shownTrigger(episode.antecedent) || '未記'}</p></div>
-      <div className="block"><p><b>人　</b>{episode.people || '未記'}</p></div>
-      <div className="block"><p><b>地　</b>{episode.place || episode.context || '未記'}</p></div>
-      <div className="block"><p><b>身體　</b>{episode.signs || '未記'}</p></div>
+      <div className="block"><p><b>事　</b>{shownTrigger(episode.antecedent) || COPY.common.blank}</p></div>
+      <div className="block"><p><b>人　</b>{spokenList(episode.people) || COPY.common.blank}</p></div>
+      <div className="block"><p><b>地　</b>{spokenList(episode.place || episode.context) || COPY.common.blank}</p></div>
+      <div className="block"><p><b>身體　</b>{spokenList(episode.signs) || COPY.common.blank}</p></div>
       {episode.activity && <div className="block"><p><b>{COPY.review.sense}　</b>{spokenList(episode.activity)}</p></div>}
       {episode.beforeSigns && <div className="block"><p><b>{COPY.review.before}　</b>{spokenList(episode.beforeSigns)}</p></div>}
-      {episode.behavior && <div className="block"><p><b>看得到的　</b>{episode.behavior}</p></div>}
-      <div className="block"><p><b>你即時做了　</b>{episode.consequence || '未記'}</p></div>
-      <div className="block"><p><b>幾耐先恢復　</b>{episode.recovery || '未記'}</p></div>
-      <div className="block"><p><b>爆發完結之後　</b>{episode.outcome || '未記'}</p></div>
+      {episode.behavior && <div className="block"><p><b>{COPY.detail.seen}　</b>{episode.behavior}</p></div>}
+      <div className="block"><p><b>{COPY.review.adult}　</b>{spokenList(episode.consequence) || COPY.common.blank}</p></div>
+      <div className="block"><p><b>{COPY.review.recover}　</b>{episode.recovery || COPY.common.blank}</p></div>
+      <div className="block"><p><b>{COPY.review.after}　</b>{spokenList(episode.outcome) || COPY.common.blank}</p></div>
       <p className="hint">
-        幾耐 {episode.durationTotalSec != null ? `${episode.durationTotalSec} 秒` : '未記'}
-        {'　'}望了 {episode.watchMin != null ? `${episode.watchMin} 分鐘` : '未記'}
-        {episode.ratePerHour != null ? `　每小時 ${episode.ratePerHour} 次` : ''}
-        {episode.intervalPercent != null ? `　部分時距 ${episode.intervalPercent}%` : ''}
-        {'　'}嚴重 {severityLabel(shownSeverity(episode))}
+        片長 {episode.durationTotalSec != null ? `${episode.durationTotalSec} 秒` : COPY.common.blank}
+        {episode.watchMin != null ? `　望咗 ${episode.watchMin} 分鐘` : ''}
+        {'　'}{COPY.review.hurt}：{severityLabel(shownSeverity(episode))}
       </p>
       <AnswerBlock episodes={props.episodes} speaks={props.speaks} family={props.family} forceSafety={dangerNow} />
       {props.confirmDelete ? (
         <div className="row">
-          <button className="danger" type="button" onClick={props.onDelete}>刪除，搵唔返</button>
-          <button className="quiet" type="button" onClick={props.onCancelDelete}>取消</button>
+          <button className="danger" type="button" onClick={props.onDelete}>{COPY.detail.deleteGone}</button>
+          <button className="quiet" type="button" onClick={props.onCancelDelete}>{COPY.detail.cancel}</button>
         </div>
       ) : (
-        <button className="danger" type="button" onClick={props.onConfirm}>刪除呢次</button>
+        <button className="danger" type="button" onClick={props.onConfirm}>{COPY.detail.deleteThis}</button>
       )}
-      <button className="quiet" type="button" onClick={props.onHistory}>幾次以來</button>
+      <button className="quiet" type="button" onClick={props.onHistory}>{COPY.detail.across}</button>
       <button className="quiet" type="button" onClick={props.onBack}>{props.backLabel}</button>
     </section>
   )
@@ -1792,7 +1789,7 @@ function History(props: {
       )}
       {ordered.length >= 2 && first && last && (
         <section className="card">
-          <h2>幾次以來</h2>
+          <h2>{COPY.detail.across}</h2>
           {durationLine(first.durationTotalSec, last.durationTotalSec) && <p>{durationLine(first.durationTotalSec, last.durationTotalSec)}</p>}
           {severityChangeLine(shownSeverity(first), shownSeverity(last)) && <p>{severityChangeLine(shownSeverity(first), shownSeverity(last))}</p>}
           {stimulusLine(ordered.map(helpRow), householdPeople(props.family)) && <p>{stimulusLine(ordered.map(helpRow), householdPeople(props.family))}</p>}
@@ -1807,8 +1804,8 @@ function History(props: {
             <li key={episode.id}>
               <button className="item history-item" type="button" onClick={() => props.onOpen(episode)}>
                 <span className="history-tag">{when(episode.created)}</span>
-                <span className="point-snip">{shownTrigger(episode.antecedent) || '再寫前因'}</span>
-                <span className="snip">{episode.beforeSigns || episode.behavior || '再寫特徵'}</span>
+                <span className="point-snip">{shownTrigger(episode.antecedent) || COPY.history.needEvent}</span>
+                <span className="snip">{episode.beforeSigns || episode.behavior || COPY.history.needSign}</span>
                 <span className="help-card-go" aria-hidden="true">→</span>
               </button>
             </li>
@@ -1891,7 +1888,7 @@ function Spoken(props: { audio: Blob | null; text: string }) {
   }, [url])
   return (
     <div className="block">
-      <p><b>你講咗　</b>{props.text || (url ? COPY.tell.kept : '未記')}</p>
+      <p><b>{COPY.detail.said}　</b>{props.text || (url ? COPY.tell.kept : COPY.common.blank)}</p>
       {url && <audio className="spoken" src={url} controls />}
     </div>
   )
