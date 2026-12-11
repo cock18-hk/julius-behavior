@@ -55,6 +55,8 @@ main {
   font-size: 1.05rem;
   line-height: 1.6;
 }
+.notice p { margin: 0 0 8px; }
+.notice p:last-child { margin-bottom: 0; }
 
 /* 步驟 */
 .step-card { display: grid; gap: 12px; }
@@ -133,7 +135,22 @@ main {
 .hint { color: var(--soft); font-size: 0.85rem; }
 
 /* 檢查 */
+.back-link {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  width: 100%;
+  margin: 0;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  color: var(--calm);
+  font-weight: 800;
+  text-align: left;
+}
 .ages {
+  scroll-margin-top: 12px;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 8px;
@@ -239,6 +256,14 @@ main {
   font-weight: 800;
 }
 .save:disabled { opacity: 0.45; }
+a.screen-go {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  text-decoration: none;
+  color: inherit;
+}
+#screen { scroll-margin-top: 12px; }
 
 /* 紀錄 */
 .history { display: grid; gap: 10px; border-style: dashed; }
@@ -467,6 +492,7 @@ main {
 }
 
 /* 原貌 */
+.portrait-clear { margin-left: auto; }
 .portrait-row {
   display: grid;
   gap: 4px;

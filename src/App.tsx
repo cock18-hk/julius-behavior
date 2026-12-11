@@ -81,6 +81,44 @@ const SHARE_URL =
       (typeof window !== 'undefined' ? window.location.href : ''),
   )
 
+const official = [
+  {
+    date: '2024年8月9日',
+    who: '教育局',
+    name: '行為篇：記一次看得到的事',
+    text: '記低日期、時間、地點，同埋看得到的動作、場合、幾耐。自傷或者當刻危險，不要當沒看見。',
+    href: 'https://parent.edcity.hk/zh-hant/inclusive/post/53a2b854903443b92c000000/',
+  },
+  {
+    date: '2022年1月',
+    who: '衞生署',
+    name: '如何協助自閉症譜系的學齡孩子',
+    text: '將要轉的事，事先講。太嘈、太光，先減低。這頁唔判斷孩子算唔算合理。',
+    href: 'https://www.dhcas.gov.hk/file/factsheetII/tc/Factsheet_II_ASD_School_Age_TC_2201.pdf',
+  },
+  {
+    date: '2021年7月',
+    who: '衞生署',
+    name: '如何協助專注力不足的孩子（行為）',
+    text: '先記在哪、幾時、當時什麼情況、你做了什麼。指示一句，講具體要做的事。',
+    href: 'https://www.dhcas.gov.hk/file/factsheetII/tc/Factsheet_II_ADHD_Behavioral_Management_TC_2107.pdf',
+  },
+  {
+    date: '2022年9月27日',
+    who: '教育局',
+    name: '注意力不足／過度活躍症家長錦囊',
+    text: '做功課的位子固定。一句講做什麼，例如「關電視，開始做功課」。長的工作中間有休息。',
+    href: 'https://sense.edb.gov.hk/uploads/content/adhd/3.2023/Chinese_TC_No.19-24/22_ADHDP1_CHI_27.9.2022r.pdf',
+  },
+  {
+    date: '2022年12月15日',
+    who: '教育局',
+    name: '如何培育有讀寫困難的子女',
+    text: '懷疑就告訴學校裡負責特殊教育支援的老師、班主任或社工。這頁不是評估。',
+    href: 'https://sense.edb.gov.hk/uploads/content/parent%20resource/chi%26eng/4_SPLD_CHI_15.12.2022.pdf',
+  },
+]
+
 const concerns = [
   { icon: '📣', text: '叫佢名好多時冇反應' },
   { icon: '👀', text: '好少眼神接觸' },
@@ -135,8 +173,8 @@ const assessmentPaths = [
 const afterAssessment = [
   {
     icon: '🏫',
-    name: '學校／特殊教育需要統籌主任',
-    text: '帶埋評估報告約學校傾。問清楚：學校而家有咩支援？我小朋友喺邊一層支援？',
+    name: '學校裡負責特殊教育支援的老師',
+    text: '學校叫這位做特殊教育需要統籌主任。帶埋評估報告約佢傾。問清楚：學校而家有咩支援？我小朋友喺邊一層支援？',
   },
   {
     icon: '🤝',
@@ -178,7 +216,7 @@ const attempts = [
   {
     icon: '🙈',
     text: '唔理佢',
-    why: '如果佢係想引人注意，唔理有用；但如果佢係感官超載或者唔識表達，唔理會令佢更崩。',
+    why: '如果佢係想你望住佢，唔理有時有用；但如果係聲、光、觸摸太多，或者佢未識講，唔理會令佢更崩。',
     instead: '先問自己「佢想用行為話我知咩」，先至揀回應方法。',
   },
   {
@@ -215,13 +253,13 @@ const tools = [
   },
   {
     icon: '🔎',
-    title: '搵出佢想話你知咩（ABC 記錄）',
+    title: '搵出佢想話你知咩（之前、當刻、之後）',
     steps: [
-      '記低三樣嘢——A（之前）：發生咩事？邊度？有咩人？你講咗咩？',
-      'B（行為）：佢具體做咗咩？喊、打、走、攞？',
-      'C（之後）：你點反應？佢最後得到咩、避開咗咩？',
-      '記幾次，規律會浮現：佢想攞嘢？想人陪？定想走？',
-      '方法要對返個功能：想走嘅，教佢講「我想休息」；想人陪嘅，唔好等佢曳先陪。',
+      '記低三樣——之前：發生咩事？邊度？有咩人？你講咗咩？',
+      '當刻：佢具體做咗咩？喊、打、走、攞？',
+      '之後：你點反應？佢最後得到咩、避開咗咩？',
+      '記幾次，規律會浮現：佢想攞嘢？想你陪？定想走？',
+      '方法跟住佢想講嘅嘢：想走嘅，教佢講「我想休息」；想你陪嘅，唔好等佢喊先陪。',
     ],
     note: '呢啲紀錄可以寫喺第 1 步嘅筆記度，評估嗰陣專業人士直接用得。',
   },
@@ -247,7 +285,7 @@ const tools = [
       '完咗唔好翻舊賬，返去原來嘅活動。',
       '攻擊、打人先至用。佢唔開心、驚嗰陣唔啱用。',
     ],
-    note: '如果佢好享受「冷靜時間」（例如佢本來就想走），咁對佢嚟講係獎勵，唔係後果——先用 ABC 諗清楚。',
+    note: '如果佢好享受這段安靜時間（例如佢本來就想走），咁對佢嚟講係獎勵，唔係後果——先用「之前、當刻、之後」諗清楚。',
   },
   {
     icon: '😨',
@@ -256,7 +294,7 @@ const tools = [
       '怕，好多時係學返嚟：打針痛，之後見白袍都喊；俾狗追過，之後怕晒所有狗。',
       '唔係曳，係身體記住咗。',
       '幫法係逐步接觸：由佢頂得順嘅最細步開始（怕狗：睇相 → 睇片 → 遠遠睇 → 慢慢行近）。',
-      '唔好逼佢直接面對最驚嗰樣——呢招叫「洪水法」，要專業人士陪住先安全，自己亂用多數更驚。',
+      '唔好一次過逼佢面對最驚嗰樣。要專業人士陪住先安全，自己亂用多數更驚。',
     ],
     note: '每一步都喺佢放鬆嘅狀態下做，急唔嚟。',
   },
@@ -265,7 +303,7 @@ const tools = [
 const faqs = [
   {
     q: '會唔會大個就自然好？',
-    a: '有啲小朋友會慢慢追返上嚟，但冇人保證。2 至 6 歲係腦部發展嘅黃金期，早介入效果最顯著。做個檢查唔會蝕底：冇事，你安心；有事，你贏咗時間。',
+    a: '有啲小朋友會慢慢追返上嚟，但冇人保證。2 至 6 歲留意得早，支援來得及。做個檢查唔會蝕底：冇事，你安心；有事，你贏咗時間。',
   },
   {
     q: '係咪我教得唔好？',
@@ -281,7 +319,7 @@ const faqs = [
   },
   {
     q: '點解唔直接搵言語治療／職業治療？',
-    a: '因為表徵唔等於原因。講嘢慢，可能係聽力問題、語言理解、或者整體發展；去單一部門，淨係睇到佢嗰一科嘅嘢。先做全面評估，一隊專業睇晒，報告會話你知邊方面最需要幫，時間先唔會用錯。',
+    a: '因為你見到嘅情況，未必就係原因。講嘢慢，可能係聽力、未聽明說話，或者整體發展慢。去單一部門，淨係睇到佢嗰一科。先做全面評估，一隊專業睇晒，報告會話你知邊方面最需要幫，時間先唔會用錯。',
   },
 ]
 
@@ -296,7 +334,7 @@ const problems = [
       '安全第一：搬開危險嘢，靜靜哋陪住，等個浪過咗。',
       '過咗先傾：「頭先你想要乜？下次可以點講？」',
     ],
-    note: '爆發唔係曳，係佢未識處理感受。你先穩，佢先學到穩。想搵出佢點解爆，用下面嘅 ABC 記錄。',
+    note: '爆發唔係曳，係佢未識處理感受。你先穩，佢先學到穩。想搵出佢點解爆，用下面「之前、當刻、之後」記低。',
     stepFix: [
       { fail: '有啲小朋友激動嗰陣，你埋身佢仲更激——佢需要嘅係空間，唔係陪伴。', fix: '退後兩步，佢睇到你但唔逼佢。唔出聲都得，睇住安全就得。' },
       { fail: '忍唔住加多句「乖啦」「唔好喊」——呢啲已經係講道理，佢聽唔入。', fix: '真係唔出聲。自己忍唔住就數呼吸，等個浪過咗先算。' },
@@ -370,7 +408,7 @@ const problems = [
       '佢一衝：即刻停低，唔好追。等佢返轉頭，先繼續行。',
       '做到拖手，即刻讚。',
     ],
-    note: '人多車多嘅地方，用手帶或背囊帶——唔係羞家，係安全。想知佢點解衝（想走？想追嘢？），用下面嘅 ABC 記低幾次。',
+    note: '人多車多嘅地方，用手帶或背囊帶——唔係羞家，係安全。想知佢點解衝（想走？想追嘢？），用下面「之前、當刻、之後」記低幾次。',
     stepFix: [
       { fail: '講極都好似聽唔明，出到去照衝。', fix: '未出門先練：喺屋企拖手行一圈，做到就讚。先喺冇誘惑嘅地方練熟。' },
       { fail: '任務攞兩分鐘就掉低唔玩。', fix: '任務要啱佢興趣：推車仔、拎住圖卡搵嘢買。唔啱興趣嘅任務等於冇任務。' },
@@ -587,6 +625,23 @@ function App() {
     localStorage.setItem(NOTES_KEY, JSON.stringify(v))
   }
 
+  const clearPortrait = () => {
+    setPicked([])
+    setNotes('')
+    setRecords([])
+    setAsked([])
+    setTried([])
+    setContexts({})
+    setAnswers({})
+    setSaved(false)
+    localStorage.removeItem(CONCERNS_KEY)
+    localStorage.removeItem(NOTES_KEY)
+    localStorage.removeItem(RECORDS_KEY)
+    localStorage.removeItem(ASKED_KEY)
+    localStorage.removeItem(TRIED_KEY)
+    localStorage.removeItem(CONTEXT_KEY)
+  }
+
   return (
     <div className="app">
       <header className="top">
@@ -597,13 +652,35 @@ function App() {
 
       <main>
         <div className="card notice">
-          <strong>2 至 6 歲係黃金期。</strong>
-          愈早留意、愈早支援，效果愈好。呢度全部係觀察同資訊，唔係診斷。
+          <p>這頁有三樣：官方特殊教育資料、一次篩查、日常可以跟住做的意見。</p>
+          <p>發展只去到篩查線，唔話你知合理定不合理。</p>
+          <p>2 至 6 歲留意得早，支援來得及。這裡唔係診斷。</p>
+        </div>
+
+        <div className="card step-card" id="official">
+          <div className="step-head"><h2>官方說明</h2></div>
+          <p className="step-text">下面幾份是教育局、衞生署給家長的說明。日期寫在文件上。這裡只摘一句可以用的。</p>
+          <div className="list">
+            {official.map((row) => (
+              <div className="contact" key={row.href}>
+                <div className="c-body">
+                  <div className="c-head"><strong>{row.name}</strong></div>
+                  <p>{row.who}　{row.date}</p>
+                  <p>{row.text}</p>
+                  <a href={row.href} target="_blank" rel="noreferrer">打開原件</a>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         {(picked.length > 0 || notes.trim() || records.length > 0 || asked.length > 0 || tried.length > 0) && (
           <div className="card step-card portrait">
-            <div className="step-head"><span className="num">📌</span><h2>你記低咗嘅原貌</h2></div>
+            <div className="step-head">
+              <span className="num">📌</span>
+              <h2>你記低咗嘅原貌</h2>
+              <button type="button" className="clear portrait-clear" onClick={clearPortrait}>清除</button>
+            </div>
             <p className="step-text">
               上次你見過、問過、試過嘅嘢都喺度。帶住呢個先同專業人士傾，先睇到個情況。
             </p>
@@ -697,19 +774,26 @@ function App() {
 
         {/* 第二步 */}
         <div className="card step-card" id="check">
-          <div className="step-head"><span className="num">2</span><h2>做一個簡單觀察</h2></div>
+          <div className="step-head"><span className="num">2</span><h2>做一個簡單記錄</h2></div>
           <p className="step-text">
             揀返小朋友嘅年齡，逐項揀一個。「做到」係多數時候做得到。
             「有時做到」係做得到，只係唔穩定。揀咗呢個，寫低做得到同做唔到嘅時候——見人嗰陣，呢兩格比一個分數有用。
             「未做到」係而家做唔到。
           </p>
-          <div className="ages" role="group" aria-label="揀年齡">
+          <div className="ages" id="ages" role="group" aria-label="揀年齡">
             {(Object.keys(checks) as (keyof typeof checks)[]).map((a) => (
               <button key={a} className={`age ${a === age ? 'on' : ''}`} onClick={() => { setAge(a); setSaved(false) }}>
                 {a}
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="back-link"
+            onClick={() => document.getElementById('ages')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          >
+            ← 返去揀年齡
+          </button>
           <div className="list">
             {checks[age].map((c, i) => {
               const key = `${age}-${i}`
@@ -818,11 +902,20 @@ function App() {
           )}
         </div>
 
+        <div className="card step-card" id="screen">
+          <div className="step-head"><h2>就一方面記錄</h2></div>
+          <p className="step-text">
+            觀察完，如果想就一方面再問二十題，呢度有個分數。
+            結果只話你知有冇到篩查線，唔代替下面嘅全面評估。
+          </p>
+          <a className="save screen-go" href="assess.html">開始篩查</a>
+        </div>
+
         {/* 第三步 */}
         <div className="card step-card">
           <div className="step-head"><span className="num">3</span><h2>先做全面評估</h2></div>
           <p className="step-text">
-            唔使自己估「去邊一科」。同一個表徵可以有好多原因——「聽唔明指令」可能係聽力、
+            唔使自己估「去邊一科」。你見到嘅同一個情況，可以有好多原因——「聽唔明指令」可能係聽力、
             語言理解、專注，或者整體發展。全面評估由一隊專業（兒科醫生、心理學家、
             言語同職業治療師等）一齊睇晒各個範疇，報告先會話你知重點喺邊。
           </p>
@@ -949,7 +1042,7 @@ function App() {
             <ol className="steps">
               <li>時機錯——教同獎都要即時。佢激動嗰陣教，等於冇教；夜晚先獎朝早嘅嘢，佢連唔返。</li>
               <li>唔一致——間唔中就一次，係最強嘅「繼續試」訓練。全家要企同一條線。</li>
-              <li>未對症——行為有功能（想攞嘢、想走、想人陪、感官唔舒服），用下面嘅 ABC 記錄搵出原因，方法先會啱。</li>
+              <li>未對症——佢可能想攞嘢、想走、想你陪，或者聲、光、觸摸頂唔順。用下面「之前、當刻、之後」記低幾次，方法先會啱。</li>
               <li>獎唔啱——你覺得係獎，佢未必覺得；獎品仲會隨時間失效，要換。</li>
             </ol>
             呢四個原因，對應嘅做法就喺下面五件工具。

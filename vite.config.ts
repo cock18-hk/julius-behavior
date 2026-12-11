@@ -53,7 +53,7 @@ function publicCsp() {
     transformIndexHtml(html: string, ctx: { server?: unknown; filename?: string; path?: string }) {
       if (ctx.server) return html
       const name = ctx.filename || ctx.path || ''
-      if (!name.endsWith('behavior.html') && !name.endsWith('download.html')) return html
+      if (!name.endsWith('behavior.html') && !name.endsWith('download.html') && !name.endsWith('assess.html')) return html
       return html.replace('</head>', `<meta http-equiv="Content-Security-Policy" content="${content}">\n<meta name="referrer" content="no-referrer">\n</head>`)
     },
   }
@@ -134,7 +134,8 @@ export default defineConfig(({ mode }) => {
       registerType: 'autoUpdate',
       workbox: {
         navigateFallback: 'behavior.html',
-        globIgnores: ['**/ort/**', '**/*.wasm'],
+        navigateFallbackDenylist: [/assess\.html$/],
+        globIgnores: ['**/ort/**', '**/*.wasm', '**/assess.html'],
       },
       manifest: {
         name: 'JULIUS',
@@ -160,6 +161,7 @@ export default defineConfig(({ mode }) => {
         exam: resolve(root, 'exam.html'),
         behavior: resolve(root, 'behavior.html'),
         download: resolve(root, 'download.html'),
+        assess: resolve(root, 'assess.html'),
       },
     },
   },

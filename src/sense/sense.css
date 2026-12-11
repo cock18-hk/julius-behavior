@@ -1,0 +1,44 @@
+.chat-card { align-content: start; }
+.turn { display: grid; gap: 10px; }
+.bubble {
+  margin: 0;
+  max-width: 92%;
+  padding: 12px 14px;
+  border-radius: 18px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.bubble.us {
+  justify-self: start;
+  background: var(--calm-bg);
+}
+.bubble.you {
+  justify-self: end;
+  background: var(--calm);
+  color: #fff;
+  font-weight: 700;
+}
+.choices.three {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.result { display: grid; gap: 12px; }
+.result h1 { margin: 0; }
+.result .score {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.result .score strong {
+  font-size: 3.4rem;
+  font-weight: 800;
+}
+.result .score-label { margin: 0; }
+.result-list {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 8px;
+}
